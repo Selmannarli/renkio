@@ -168,3 +168,28 @@ dialog.level-intro-dialog .dialog-heading{display:flex;align-items:center;justif
 dialog.level-intro-dialog .dialog-heading h2{margin:0}
 .level-goal-target b,.level-goal-moves b,.level-intro-moves b,.level-result-score b{color:color-mix(in srgb,var(--violet) 70%,currentColor)}
 body.level-play .hand-panel .minor-actions{grid-template-columns:34px 34px minmax(0,1fr) 44px!important}
+
+/* Seviye efektleri */
+.level-fx-canvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:2147483000}
+.level-float{position:fixed;z-index:2147483001;pointer-events:none;transform:translate(-50%,-50%);font:900 22px/1 Nunito,system-ui,sans-serif;color:#ffd34d;text-shadow:0 2px 0 #9a5d00,0 0 14px #ffb81c99;animation:level-float 1.2s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap}
+.level-float.big{font-size:30px}
+.level-float.good{color:#7ae582;text-shadow:0 2px 0 #1f6b3a,0 0 12px #7ae58288}
+@keyframes level-float{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.level-goal.pulse{animation:level-goal-pulse .6s ease}
+@keyframes level-goal-pulse{30%{transform:scale(1.035);box-shadow:0 0 0 4px #ffd34d55,0 0 26px #ffb81c66}}
+.level-goal-stars .level-stars .on.fresh{animation:level-star-pop .55s cubic-bezier(.2,1.6,.4,1) both}
+.level-goal.done .level-goal-track i{background:linear-gradient(90deg,#7ae582,#ffd34d);box-shadow:0 0 10px #ffd34d88}
+.level-goal.last-move .level-goal-moves{animation:level-last 1s ease-in-out infinite}
+@keyframes level-last{50%{transform:scale(1.08)}}
+dialog.level-result-dialog[open]{animation:level-result-in .45s cubic-bezier(.2,1.4,.4,1)}
+dialog.level-result-dialog[data-won="false"][open]{animation:level-result-shake .5s ease}
+@keyframes level-result-in{from{transform:scale(.7);opacity:0}}
+@keyframes level-result-shake{0%{transform:scale(.9);opacity:0}40%{transform:translateX(-8px);opacity:1}60%{transform:translateX(7px)}80%{transform:translateX(-3px)}}
+.level-result-dialog .level-stars.big .on{animation:none;opacity:0}
+.level-result-dialog .level-stars.big .on.shown{animation:level-star-slam .5s cubic-bezier(.2,1.7,.4,1) both;opacity:1}
+@keyframes level-star-slam{0%{transform:scale(2.6) rotate(-40deg);opacity:0;filter:blur(2px)}60%{transform:scale(.9) rotate(6deg);opacity:1;filter:none}100%{transform:none}}
+.level-result-title-pop{animation:level-title .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes level-title{from{transform:translateY(10px) scale(.8);opacity:0}}
+.level-node.just-unlocked{animation:level-unlock .9s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes level-unlock{0%{transform:scale(.4) rotate(-20deg);filter:brightness(2)}60%{transform:scale(1.15)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.level-float,.level-goal.pulse,.level-goal.last-move .level-goal-moves,dialog.level-result-dialog[open],.level-node.just-unlocked{animation:none!important}.level-result-dialog .level-stars.big .on{opacity:1}}

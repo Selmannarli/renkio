@@ -89,7 +89,7 @@ for(const id of ['ruleShape','ruleDuplicate','ruleSix']){const examples=id==='ru
 for(const [x,y,c,s]of [[0,1,0,0],[1,1,0,1],[2,1,0,2],[1,0,4,1],[1,2,5,1]]){const tile=tileElement({c,s});tile.tabIndex=-1;tile.style.gridColumn=x+1;tile.style.gridRow=y+1;if(x===1&&y===1)tile.classList.add('example-new');$('ruleCross').append(tile)}
 for(const[c,s]of[[0,0],[4,1],[5,3],[3,4]]){const t=tileElement({c,s});t.tabIndex=-1;document.querySelector('.lobby-art').append(t)}
 function mode(solo){$('soloTimerOption').classList.toggle('hidden',!solo);$('onlineMode').setAttribute('aria-selected',String(!solo));$('soloMode').setAttribute('aria-selected',String(solo));$('onlinePanel').classList.toggle('hidden',solo);$('soloPanel').classList.toggle('hidden',!solo)}
-$('onlineMode').onclick=()=>mode(false);$('soloMode').onclick=()=>mode(true);const levelUI=new LevelUI({onStart:n=>levelStart(n)});$('levelsButton').onclick=()=>levelUI.openMap();
+$('onlineMode').onclick=()=>mode(false);$('soloMode').onclick=()=>mode(true);const levelUI=new LevelUI({onStart:n=>levelStart(n),sound,boardPoint:(x,y)=>{if(!board?.w)return null;const r=board.canvas.getBoundingClientRect(),p=board.point(x,y);return {x:r.left+p.x,y:r.top+p.y}}});$('levelsButton').onclick=()=>levelUI.openMap();
 for(const id of ['onlineMode','soloMode'])$(id).onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const solo=id==='onlineMode';mode(solo);$(solo?'soloMode':'onlineMode').focus()}};
 try{session=JSON.parse(sessionStorage.getItem('renkio-session')||localStorage.getItem('renkio-session')||localStorage.getItem('qw-session')||'null')}catch{}
 $('name').value=read('renkio-name','')||localStorage.getItem('qw-name')||'';

@@ -171,11 +171,11 @@ export function refreshIfStuck(g,actor=0,random=Math.random){
 export function afterLevelMove(g,actor,record){
  const L=g.level;if(L.result)return L.result;
  L.used[actor]++;if(actor===0&&record?.renkios)L.altili+=record.renkios;
- const p=levelProgress(g);let finished=false,won=false;
+ const p=levelProgress(g);let finished=false,won=false,bonus=0;
  if(L.type==='boss'){const allUsed=L.used.every(u=>u>=L.moves);if(allUsed||g.over){finished=true;won=g.players[0].score>g.players[1].score}}
- else if(L.type!=='score'&&p.done){finished=true;won=true;const bonus=Math.max(0,p.left)*LEFTOVER_MOVE_BONUS;if(bonus){g.players[0].score+=bonus;g.history.unshift({actor:0,name:g.players[0].name,score:bonus,text:`Kalan ${p.left} hamle bonusu`})}}
+ else if(L.type!=='score'&&p.done){finished=true;won=true;bonus=Math.max(0,p.left)*LEFTOVER_MOVE_BONUS;if(bonus){g.players[0].score+=bonus;g.history.unshift({actor:0,name:g.players[0].name,score:bonus,text:`Kalan ${p.left} hamle bonusu`})}}
  else if(p.left<=0||g.over){finished=true;won=p.done}
- if(finished){g.over=true;g.turn=0;const score=g.players[0].score;L.result={won,score,stars:starsFor(L,score,won),boss:L.type==='boss'?g.players[1].score:null}}
+ if(finished){g.over=true;g.turn=0;const score=g.players[0].score;L.result={won,score,stars:starsFor(L,score,won),boss:L.type==='boss'?g.players[1].score:null,bonus,left:Math.max(0,p.left)}}
  return L.result;
 }
 

@@ -1,6 +1,7 @@
 // Seviye modu arayüzü: seviye haritası, seviye girişi, oyun içi hedef çubuğu ve sonuç penceresi.
 import {makeLevel,loadProgress,recordResult,totalStars,levelProgress,CHAPTER_SIZE,chapterOf,bossOf,isBossLevel} from './levels.mjs';
 import {COLORS,COLOR_NAMES,SHAPE_NAMES,SHAPE_PATHS} from './ui.mjs';
+import {LevelFx,centerOf} from './level-fx.mjs';
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -18,8 +19,8 @@ function starRow(count,total=3,cls='level-stars'){const row=el('span',cls);row.s
 function shapeSvg(s,color){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 40 40');svg.setAttribute('aria-hidden','true');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',SHAPE_PATHS[s]);p.setAttribute('fill',color);svg.append(p);return svg}
 
 export class LevelUI{
- constructor({onStart}){
-  this.onStart=onStart;this.progress=loadProgress();this.chapter=chapterOf(Math.min(this.progress.unlocked,9999));
+ constructor({onStart,sound,boardPoint}){
+  this.onStart=onStart;this.fx=new LevelFx(sound);this.boardPoint=boardPoint||(()=>null);this.seenUnlocked=loadProgress().unlocked;this.progress=loadProgress();this.chapter=chapterOf(Math.min(this.progress.unlocked,9999));
   $('levelMapClose').onclick=()=>$('levelMap').close();
   $('levelPrevChapter').onclick=()=>{this.chapter=Math.max(1,this.chapter-1);this.renderMap()};
   $('levelNextChapter').onclick=()=>{this.chapter=Math.min(chapterOf(this.progress.unlocked),this.chapter+1);this.renderMap()};
@@ -50,6 +51,8 @@ export class LevelUI{
    b.setAttribute('aria-label',locked?`Seviye ${n} kilitli`:`Seviye ${n} · ${stars} yıldız`);
    b.onclick=()=>this.openIntro(n);grid.append(b);
   }
+  const fresh=p.unlocked>this.seenUnlocked?grid.querySelector('.level-node.current'):null;this.seenUnlocked=Math.max(this.seenUnlocked,p.unlocked);
+  if(fresh){fresh.classList.add('just-unlocked');setTimeout(()=>{const c=centerOf(fresh);this.fx.burst(c.x,c.y,{count:30,power:6});this.fx.chime(2)},420)}
  }
  openIntro(n){
   this.progress=loadProgress();if(n>this.progress.unlocked)return this.openMap();
@@ -88,7 +91,18 @@ export class LevelUI{
   const ratio=L.type==='score'?me.score/Math.max(1,L.goal.score):L.type==='altili'?p.altili/L.goal.altili:L.type==='cover'?p.covered/Math.max(1,L.goal.cover):me.score/Math.max(1,me.score+game.players[1].score);
   $('levelGoalFill').style.width=Math.round(Math.min(1,ratio)*100)+'%';
   const live=L.type==='boss'?(me.score>game.players[1].score?1:0):(p.done||L.type==='score'&&me.score>=L.goal.score)?1:0;
-  const shown=live?1+(me.score>=L.stars[1])+(me.score>=L.stars[2]):0;$('levelGoalStars').replaceChildren(starRow(shown,3,'level-stars'));
+  const shown=live?1+(me.score>=L.stars[1])+(me.score>=L.stars[2]):0;if($('levelGoalStars').dataset.shown!==String(shown)||!$('levelGoalStars').firstChild){$('levelGoalStars').dataset.shown=String(shown);$('levelGoalStars').replaceChildren(starRow(shown,3,'level-stars'))}
+  bar.classList.toggle('done',!!live&&L.type!=='boss');
+  this.celebrateProgress(game,{shown,covered:p.covered,done:!!p.done,altili:p.altili});
+ }
+ // Hedefte ilerleme olunca: yıldız karesi patlaması, yıldız kazanma, hedef tamam.
+ celebrateProgress(game,now){
+  const id=game.matchId,prev=this.prev?.id===id?this.prev:null;this.prev={id,...now};if(!prev)return;
+  const L=game.level,bar=$('levelGoal');
+  if(now.covered>prev.covered){for(const {x,y}of L.goalCells){if(!game.board[x+','+y]||this.burstCells?.has(id+x+','+y))continue;(this.burstCells??=new Set).add(id+x+','+y);const pt=this.boardPoint(x,y);if(pt){this.fx.burst(pt.x,pt.y,{count:28,power:6.5});this.fx.float(pt.x,pt.y-10,'★')}}this.fx.chime(Math.min(3,now.covered-1))}
+  if(now.altili>prev.altili){const c=centerOf($('levelGoalTarget'));this.fx.burst(c.x,c.y,{count:22,power:5,colors:['#7ae582','#ffd34d','#4cc9f0']})}
+  if(now.shown>prev.shown){const stars=[...$('levelGoalStars').querySelectorAll('.on')];for(const st of stars.slice(prev.shown,now.shown)){st.classList.add('fresh');const c=centerOf(st);this.fx.burst(c.x,c.y,{count:16,power:4,ring:false,size:4})}this.fx.chime(now.shown)}
+  if(now.done&&!prev.done&&L.type!=='boss'){bar.classList.remove('pulse');void bar.offsetWidth;bar.classList.add('pulse');if(L.type==='score'){const c=centerOf($('levelGoalNow'));this.fx.float(c.x,c.y,'Hedef tamam!','good')}}
  }
  // Oyun bitti: sonucu kaydet ve pencereyi aç.
  showResult(game){
@@ -104,5 +118,17 @@ export class LevelUI{
   $('levelResultNote').textContent=res.won&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)} tamamlandı!`:unlockedNow?`Seviye ${L.n+1} açıldı`:'';
   $('levelNext').classList.toggle('hidden',!res.won);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
   if(!d.open)d.showModal();
+  this.playResult(res,L);
+ }
+ playResult(res,L){
+  const d=$('levelResult'),title=$('levelResultTitle'),score=$('levelResultScore');clearTimeout(this.resultTimer);cancelAnimationFrame(this.countFrame);
+  title.classList.remove('level-result-title-pop');void title.offsetWidth;title.classList.add('level-result-title-pop');
+  const target=res.score,start=performance.now(),from=0;const count=now=>{const k=Math.min(1,(now-start)/750);score.textContent=String(Math.round(from+(target-from)*(1-Math.pow(1-k,3))));if(k<1&&d.open)this.countFrame=requestAnimationFrame(count)};this.countFrame=requestAnimationFrame(count);
+  if(res.bonus)$('levelResultBoss').textContent=(L.type==='boss'?$('levelResultBoss').textContent+' · ':'')+`Kalan ${res.left} hamle +${res.bonus}`;
+  if(!res.won){this.fx.sad();return}
+  this.fx.fanfare();
+  const stars=[...$('levelResultStars').querySelectorAll('.on')];let i=0;
+  const next=()=>{if(!d.open)return;const st=stars[i];if(st){st.classList.add('shown');const c=centerOf(st);this.fx.burst(c.x,c.y,{count:34,power:7.5,size:6});this.fx.chime(i);this.fx.boom();i++;this.resultTimer=setTimeout(next,380)}else{this.fx.confetti({count:L.type==='boss'||res.stars===3?150:100});if(res.stars===3||L.type==='boss')this.fx.fireworks(L.type==='boss'?6:4)}};
+  this.resultTimer=setTimeout(next,320);
  }
 }
