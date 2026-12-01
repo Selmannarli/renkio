@@ -26,3 +26,17 @@ export function leaveLobby(room,actor,{disband=false,now=Date.now()}={}){
  else{room.seats.splice(actor,1);room.messages=(room.messages||[]).filter(m=>m.seat!==actor).map(m=>({...m,seat:m.seat>actor?m.seat-1:m.seat}));delete room.tableGame;}
  room.updated=now;return removed;
 }
+// A waiting-room player whose app is closed (no live connection) leaves the table after a grace
+// period; short drops (app switch to share the invite, network hiccups, server restart) survive it.
+export const LOBBY_AWAY_MS=90000;
+export function sweepAwayLobby(room,isConnected,now=Date.now(),grace=LOBBY_AWAY_MS){
+ if(room.game||room.closedAt||room.matchmaking)return [];
+ const removed=[];
+ for(let i=room.seats.length-1;i>=0&&!room.closedAt;i--){
+  const seat=room.seats[i];if(seat.bot||seat.kicked)continue;
+  if(isConnected(seat)){delete seat.awayAt;continue}
+  seat.awayAt??=now;
+  if(now-seat.awayAt>=grace)removed.push(...leaveLobby(room,i,{now}));
+ }
+ return removed;
+}

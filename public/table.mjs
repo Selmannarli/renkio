@@ -8,7 +8,7 @@ export function tableSeats(seats,own){
  const ordered=Array(4).fill(null);if(index>=0){ordered[3]=list[index];list.filter((_,i)=>i!==index).forEach((s,i)=>ordered[i]=s)}else list.forEach((s,i)=>ordered[i]=s);return ordered;
 }
 const records=new Map();let engine,loading,activeHost,installed=false,queued=false;
-const reduced=()=>document.body.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedQuery=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null,reduced=()=>document.body?.dataset.motion==='reduced'||!!reducedQuery?.matches;
 function project(host,points){const record=records.get(host);if(!record)return;for(const point of points){const n=record.labels[point.index];n.style.left=point.x+'px';n.style.top=point.y+'px';n.hidden=!point.visible;const bubble=record.hands?.[point.index];if(bubble){bubble.style.left=point.x+'px';bubble.style.top=(point.y+32)+'px'}}}
 function fail(){for(const [host]of records){host.dataset.sceneState='unavailable';host.setAttribute('aria-busy','false');host.querySelector('.table-scene-status').textContent=t('Masa görüntüsü bu cihazda açılamadı.')}}
 async function ensureEngine(){if(engine)return engine;if(!loading)loading=Promise.resolve(opening?.finished).then(()=>import('./table-engine.mjs')).then(({TableScene})=>engine=new TableScene({onProject:project,onGreet:(host,index)=>{const seat=records.get(host)?.seats[index];if(!seat)return;document.dispatchEvent(new CustomEvent('character-voice',{detail:{face:seat.face,mood:'hello'}}));if(!seat.own)host.dispatchEvent(new CustomEvent('tableplayer',{bubbles:true,detail:seat}))},onError:fail,onRestore:schedule,paths:SHAPE_PATHS,colours:COLORS})).catch(()=>{fail();return null});return loading}

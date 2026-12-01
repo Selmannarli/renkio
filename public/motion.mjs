@@ -5,7 +5,7 @@ import {t} from './i18n.mjs';
 export const CHARACTER_CLIPS=['El salla','Selam ver','Göz kırp','Ayağını kaldır','Göz kırp ve eğil','Kollarını dalgalandır'].map(name=>({name,duration:1850}));
 let portraits,loading,installed=false;
 const requests=new WeakMap();
-const reduced=()=>document.body?.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedQuery=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null,reduced=()=>document.body?.dataset.motion==='reduced'||!!reducedQuery?.matches;
 async function portraitRuntime(){
  if(portraits)return portraits;
  if(!loading)loading=Promise.resolve(opening?.finished).then(()=>import('./table-engine.mjs')).then(({CharacterPortraits})=>portraits=new CharacterPortraits({reduced})).catch(error=>{for(const art of document.querySelectorAll('.character-art'))art.dataset.modelState='unavailable';console.warn('Character renderer unavailable',error.message);return null});return loading;

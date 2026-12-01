@@ -7,6 +7,7 @@ import {createCharacter,disposePerson,characterContactPoint,CHARACTER_MODEL_VERS
 import {animateCharacter,resetCharacter,captureCharacterPose,blendCharacterPose,connectCharacterPose,characterSocialContactPoint,CHARACTER_DURATIONS} from './character-motion.mjs';
 import {acceptsCharacterGesture,accessoryColourKey} from '../public/character-style.mjs';
 
+const dialogs=typeof document!=='undefined'&&document.getElementsByTagName?.('dialog')||[],openModal=()=>{for(const d of dialogs)if(d.open&&d.matches(':modal'))return d;return null};
 const copyPose=pose=>pose?.map(p=>({...p,position:p.position.clone(),quaternion:p.quaternion.clone(),scale:p.scale.clone(),morph:p.morph?.slice()}));
 
 // One GPU context paints all DOM portraits. Their small 2D canvases follow normal
@@ -19,12 +20,13 @@ export class CharacterPortraits{
   this.scene.add(new T.HemisphereLight('#fff3ff','#64506d',.65));const key=new T.DirectionalLight('#fff1df',2.1);key.position.set(-3,5,6);this.scene.add(key);const rim=new T.DirectionalLight('#c9b4ff',1.15);rim.position.set(4,3,-3);this.scene.add(rim);
   this.camera=new T.PerspectiveCamera(31,1,.1,30);
   this.observer=new IntersectionObserver(entries=>{for(const e of entries){const r=this.records.get(e.target);if(r){r.visible=e.isIntersecting;r.dirty=true}}this.request()},{threshold:.01});
-  this.resizeObserver=new ResizeObserver(()=>this.invalidate());
+  // Sizes come from the observer: the frame loop never reads layout (no forced style/layout per portrait).
+  this.resizeObserver=new ResizeObserver(entries=>{for(const e of entries){const r=this.records.get(e.target);if(r){const b=e.borderBoxSize?.[0];r.size=b?[b.inlineSize,b.blockSize]:[e.contentRect.width,e.contentRect.height]}}this.invalidate()});
   this.renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();this.lost=true;this.pause()});this.renderer.domElement.addEventListener('webglcontextrestored',()=>{this.lost=false;this.invalidate()});
  }
  add(art){
   if(this.records.has(art)){const record=this.records.get(art),face=Number(art.dataset.character)||0,colour=Number(art.dataset.colour)||0;if(record.face!==face||record.colour!==colour||record.accessory!==(art.dataset.accessory||'none')||record.colours!==(art.dataset.accessoryColours||'')){record.face=face;record.colour=colour;record.accessory=art.dataset.accessory||'none';record.colours=art.dataset.accessoryColours||'';record.mood='idle';record.until=0;record.transition=null;record.lastPose=null;clearTimeout(record.timer);delete art.dataset.emotion;record.dirty=true;this.request()}return}const canvas=document.createElement('canvas');canvas.className='character-canvas';canvas.setAttribute('aria-hidden','true');art.replaceChildren(canvas);const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
-  const r={art,canvas,ctx,face:Number(art.dataset.character)||0,colour:Number(art.dataset.colour)||0,accessory:art.dataset.accessory||'none',colours:art.dataset.accessoryColours||'',visible:false,dirty:true,mood:'idle',start:0,until:0,phase:Math.random()*15,last:0};this.records.set(art,r);this.installTouch(r);this.observer.observe(art);this.resizeObserver.observe(art);this.request();
+  const r={place:{idle:!!art.closest('#scores,.home-portrait,.avatar-preview,#winnerPortrait'),hero:!!art.closest('.avatar-preview,.home-portrait,#winnerPortrait,.character-hero'),scores:!!art.closest('#scores'),bust:!!art.closest('#scores,.home-portrait,.friend-entry,.leader-row,.mini-player'),dialogSafe:!!art.closest('.character-hero')},size:null,attrs:{},art,canvas,ctx,face:Number(art.dataset.character)||0,colour:Number(art.dataset.colour)||0,accessory:art.dataset.accessory||'none',colours:art.dataset.accessoryColours||'',visible:false,dirty:true,mood:'idle',start:0,until:0,phase:Math.random()*15,last:0};this.records.set(art,r);this.installTouch(r);this.observer.observe(art);this.resizeObserver.observe(art);this.request();
  }
  installTouch(r){
   if(!r.art.closest('.avatar-preview'))return;
@@ -54,16 +56,16 @@ export class CharacterPortraits{
  request(){if(!this.frame&&!document.hidden&&!this.lost)this.frame=requestAnimationFrame(t=>this.tick(t))}
  pause(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=null}
  tick(now){
-  this.frame=null;if(document.hidden||this.lost)return;this.prune();const reduced=this.reduced(),modal=document.querySelector('dialog[open]:modal');let alive=false;
+  this.frame=null;if(document.hidden||this.lost)return;this.prune();const reduced=this.reduced(),modal=openModal();let alive=false;
   for(const r of this.records.values()){
-   const {art}=r;if(!r.visible||!art.getClientRects().length||modal&&!modal.contains(art)&&!art.closest('.character-hero'))continue;
-   const rect=art.getBoundingClientRect();if(rect.bottom<=0||rect.top>=innerHeight||rect.width<1||rect.height<1)continue;
+   const {art,place}=r,size=r.size;if(!r.visible||!size||size[0]<1||size[1]<1||modal&&!place.dialogSafe&&!modal.contains(art))continue;
    const touching=r.touch&&(now<r.touch.until||now-r.touch.start<(TOUCH_DURATIONS[r.touch.kind]||0)||Math.abs(r.touch.sx)+Math.abs(r.touch.sy)+Math.abs(r.touch.yaw-r.touch.syaw)>.002);
-   const idle=!!art.closest('#scores,.home-portrait,.avatar-preview,#winnerPortrait'),active=r.mood!=='idle',animate=!!touching||!reduced&&(idle||active);alive||=animate;
-   const hero=!!art.closest('.avatar-preview,.home-portrait,#winnerPortrait,.character-hero');if(!r.dirty&&!this.dirty&&(!animate||now-r.last<(active||hero?15:32)))continue;
-   const overscan=art.closest('#scores')?1.35:1,basePixels=Math.max(48,Math.min(Math.floor(384/overscan),Math.ceil(Math.max(rect.width,rect.height)*Math.min(devicePixelRatio||1,1.5)))),pixels=Math.round(basePixels*overscan);r.canvas.classList.toggle('portrait-overscan',overscan>1);
+   const idle=place.idle,active=r.mood!=='idle',animate=!!touching||!reduced&&(idle||active);alive||=animate;
+   // Small score-strip busts idle at ~20 fps; gestures and hero portraits stay smooth.
+   const hero=place.hero,precise=r.mood==='appleAim'||r.mood==='appleThrow',interval=hero||precise?15:active?(place.scores?30:15):(place.scores?48:32);if(!r.dirty&&!this.dirty&&(!animate||now-r.last<interval))continue;
+   const overscan=place.scores?1.35:1,basePixels=Math.max(48,Math.min(Math.floor(384/overscan),Math.ceil(Math.max(size[0],size[1])*Math.min(devicePixelRatio||1,place.scores?1.25:1.5)))),pixels=Math.round(basePixels*overscan);r.canvas.classList.toggle('portrait-overscan',overscan>1);
    if(r.canvas.width!==pixels||r.canvas.height!==pixels){r.canvas.width=r.canvas.height=pixels}
-   const entry=this.model(r.face,r.colour,r.accessory,r.colours),root=entry.root,preview=entry.accessories.get(art.dataset.accessoryPreview),bust=!preview&&!!art.closest('#scores,.home-portrait,.friend-entry,.leader-row,.mini-player'),center=preview?.center||(bust?entry.headCenter:entry.center),radius=preview?.radius||(bust?entry.headRadius:entry.radius);
+   const entry=this.model(r.face,r.colour,r.accessory,r.colours),root=entry.root,preview=entry.accessories.get(art.dataset.accessoryPreview),bust=!preview&&place.bust,center=preview?.center||(bust?entry.headCenter:entry.center),radius=preview?.radius||(bust?entry.headRadius:entry.radius);
    let previous=null;if(r.transition&&!reduced&&now-r.transition.at<(r.transition.duration||240)){if(r.transition.pose)previous=r.transition.pose;else{animateCharacter(root,{time:now/1000+r.phase,face:r.face,mood:r.transition.mood,elapsed:Math.max(0,(now-r.transition.start)/1000)});previous=captureCharacterPose(root)}}else r.transition=null;
    resetCharacter(root);animateCharacter(root,{time:now/1000+r.phase,face:r.face,mood:r.mood,elapsed:Math.max(0,(now-r.start)/1000),reduced,aimPower:Number(art.dataset.applePower)||0,aimDirection:Number(art.dataset.appleDirection)||1});if(previous)blendCharacterPose(previous,(now-r.transition.at)/(r.transition.duration||240));
    if(r.touch&&['idle','hello'].includes(r.mood)){
@@ -75,12 +77,12 @@ export class CharacterPortraits{
    }
    connectCharacterPose(root);
    if(r.touch){r.touch.syaw+=(r.touch.yaw-r.touch.syaw)*(1-Math.exp(-Math.min(64,Math.max(1,now-r.last))/110));root.rotation.y+=r.touch.syaw}
-   art.dataset.fullFrameRatio=String(entry.radius/entry.headRadius);art.dataset.fullHeadX=String((entry.fullHead.x+1)/2);art.dataset.fullHeadY=String((1-entry.fullHead.y)/2);const camera=this.camera,hidden=[];
+   const set=(k,v)=>{if(r.attrs[k]!==v){r.attrs[k]=v;art.dataset[k]=v}};set('fullFrameRatio',String(entry.radius/entry.headRadius));set('fullHeadX',String((entry.fullHead.x+1)/2));set('fullHeadY',String((1-entry.fullHead.y)/2));const camera=this.camera,hidden=[];
    if(preview)root.traverse(node=>{if(!node.isMesh||!node.visible)return;let part=false;for(let n=node;n;n=n.parent)if(n.userData.attachment===art.dataset.accessoryPreview){part=true;break}if(!part){node.visible=false;hidden.push(node)}});
    this.scene.add(root);const distance=radius/Math.sin(this.camera.fov*Math.PI/360)*1.14;this.camera.position.copy(center).add(new T.Vector3(.18,.12,1).normalize().multiplyScalar(distance));this.camera.lookAt(center);this.camera.clearViewOffset();if(overscan>1){const pad=(pixels-basePixels)/2;this.camera.setViewOffset(basePixels,basePixels,-pad,-pad,pixels,pixels)}this.renderer.setScissorTest(true);this.renderer.setScissor(0,0,pixels,pixels);this.renderer.setViewport(0,0,pixels,pixels);this.renderer.render(this.scene,camera);r.ctx.globalCompositeOperation='copy';r.ctx.drawImage(this.renderer.domElement,0,384-pixels,pixels,pixels,0,0,pixels,pixels);this.scene.remove(root);for(const node of hidden)node.visible=true;
-   if(r.mood==='knock'){const point=characterContactPoint(root,camera);point.x*=overscan;point.y*=overscan;art.dataset.knockX=((point.x+1)*50).toFixed(1)+'%';art.dataset.knockY=((1-point.y)*50).toFixed(1)+'%'}
-   if(r.mood==='appleAim'||r.mood==='appleThrow'){const point=characterSocialContactPoint(root,r.mood,camera,-(Number(art.dataset.appleDirection)||1));if(point){point.x*=overscan;point.y*=overscan;art.dataset.appleHandX=String((point.x+1)/2);art.dataset.appleHandY=String((1-point.y)/2)}}
-   if(r.mood==='visitorStrike'||r.mood.startsWith('highFive')||r.mood.startsWith('playful')){const point=characterSocialContactPoint(root,r.mood,camera);if(point){point.x*=overscan;point.y*=overscan;art.dataset.contactX=String((point.x+1)/2);art.dataset.contactY=String((1-point.y)/2)}}
+   if(r.mood==='knock'){const point=characterContactPoint(root,camera);point.x*=overscan;point.y*=overscan;set('knockX',((point.x+1)*50).toFixed(1)+'%');set('knockY',((1-point.y)*50).toFixed(1)+'%')}
+   if(r.mood==='appleAim'||r.mood==='appleThrow'){const point=characterSocialContactPoint(root,r.mood,camera,-(Number(art.dataset.appleDirection)||1));if(point){point.x*=overscan;point.y*=overscan;set('appleHandX',((point.x+1)/2).toFixed(4));set('appleHandY',((1-point.y)/2).toFixed(4))}}
+   if(r.mood==='visitorStrike'||r.mood.startsWith('highFive')||r.mood.startsWith('playful')){const point=characterSocialContactPoint(root,r.mood,camera);if(point){point.x*=overscan;point.y*=overscan;set('contactX',((point.x+1)/2).toFixed(4));set('contactY',((1-point.y)/2).toFixed(4))}}
    r.lastPose=captureCharacterPose(root,r.lastPose);r.last=now;r.dirty=false;if(!art.dataset.modelReady){art.dataset.modelReady='true';art.dataset.modelVersion=CHARACTER_MODEL_VERSION}
   }
   this.dirty=false;this.lastFrame=now;if(alive)this.request();
