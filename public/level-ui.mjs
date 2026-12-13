@@ -64,7 +64,7 @@ export class LevelUI{
   $('levelOpenMap').onclick=()=>{$('levelResult').close();this.openMap()};
   applyBoardTheme(savedTheme());$('levelRewardsOpen').onclick=()=>this.openRewards();$('levelRewardsClose').onclick=()=>$('levelRewards').close();
   $('dailyLevelButton').onclick=()=>this.openIntro('daily:'+dailyKey());$('levelMapDaily').onclick=()=>this.openIntro('daily:'+dailyKey());
-  this.renderHome();syncReminder(this.progress);pretune('daily:'+dailyKey());pretune(this.progress.unlocked);
+  this.renderHome();syncReminder(this.progress);pretune('daily:'+dailyKey());for(let k=0;k<3;k++)pretune(this.progress.unlocked+k);
  }
  renderHome(){
   const p=this.progress,next=p.unlocked;$('levelHomeLevel').textContent=String(next);$('levelHomeStars').textContent=String(totalStars(p));
@@ -157,7 +157,7 @@ export class LevelUI{
   if(L.type==='score'){target=`${L.goal.score} puan`;now=`${me.score}/${L.goal.score}`}
   else if(L.type==='altili'){target=L.goal.altili>1?`${L.goal.altili} altılı`:'1 altılı';now=`${p.altili}/${L.goal.altili}`}
   else if(L.type==='cover'){target='Yıldızlı kareler';now=`${p.covered}/${L.goal.cover}`}
-  else{target=`Yen: ${L.boss}`;now=`${me.score} – ${game.players[1].score}`}
+  else{target=bar.classList.contains('boss-thinking')&&game.turn===1?`${L.boss} düşünüyor…`:`Yen: ${L.boss}`;now=`${me.score} – ${game.players[1].score}`}
   $('levelGoalTarget').textContent=target;$('levelGoalNow').textContent=now;
   const left=Math.max(0,p.left);$('levelGoalMoves').textContent=String(left);bar.classList.toggle('last-move',left===1&&!L.result);
   const ratio=L.type==='score'?me.score/Math.max(1,L.goal.score):L.type==='altili'?p.altili/L.goal.altili:L.type==='cover'?p.covered/Math.max(1,L.goal.cover):me.score/Math.max(1,me.score+game.players[1].score);
@@ -178,6 +178,15 @@ export class LevelUI{
   if(now.altili>prev.altili){const c=centerOf($('levelGoalTarget'));this.fx.burst(c.x,c.y,{count:22,power:5,colors:['#7ae582','#ffd34d','#4cc9f0']})}
   if(now.shown>prev.shown){const stars=[...$('levelGoalStars').querySelectorAll('.on')];for(const st of stars.slice(prev.shown,now.shown)){st.classList.add('fresh');const c=centerOf(st);this.fx.burst(c.x,c.y,{count:16,power:4,ring:false,size:4})}this.fx.chime(now.shown)}
   if(now.done&&!prev.done&&L.type!=='boss'){bar.classList.remove('pulse');void bar.offsetWidth;bar.classList.add('pulse');if(L.type==='score'){const c=centerOf($('levelGoalNow'));this.fx.float(c.x,c.y,'Hedef tamam!','good')}}
+ }
+ // Patron sırası: hedef çubuğunda düşünme ve tepki.
+ bossTurn(game,thinking){
+  const L=game?.level;if(!L?.boss)return;const bar=$('levelGoal');bar.classList.toggle('boss-thinking',!!thinking);
+  const t=$('levelGoalTarget');if(thinking){t.dataset.prev=t.textContent;t.textContent=`${L.boss} düşünüyor…`}
+ }
+ bossMoved(game,record){
+  const L=game?.level;if(!L?.boss||!record)return;const pts=record.score||0;const c=centerOf($('levelGoalNow'));
+  this.fx.float(c.x,c.y,`${L.boss} +${pts}`,pts>=12?'warn':'');if(pts>=12){this.fx.sad();$('levelGoal').classList.remove('pulse');void $('levelGoal').offsetWidth;$('levelGoal').classList.add('pulse')}
  }
  // Seviye başında hedefi tahtanın üstünde kısa bir kart olarak göster.
  splash(game){
@@ -213,7 +222,7 @@ export class LevelUI{
   offer.onclick=()=>{try{localStorage.setItem(REMINDER_KEY,'on')}catch{}syncReminder(this.progress,true);offer.textContent=t('Tamam, her akşam 19:00’da hatırlatacağım');offer.disabled=true};offer.disabled=false;offer.textContent=t('Her akşam hatırlat');
   syncReminder(this.progress);
   $('levelNext').classList.toggle('hidden',!res.won||isDaily(L.n));
-  const nextLabel=$('levelNext').querySelector('.level-next-label')||$('levelNext');nextLabel.textContent=res.won&&!isDaily(L.n)&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)+1}`:'Sonraki';if(res.won&&!isDaily(L.n))pretune(L.n+1);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
+  const nextLabel=$('levelNext').querySelector('.level-next-label')||$('levelNext');nextLabel.textContent=res.won&&!isDaily(L.n)&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)+1}`:'Sonraki';if(res.won&&!isDaily(L.n))for(let k=1;k<=3;k++)pretune(L.n+k);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
   if(!d.open)d.showModal();
   this.playResult(res,L);
  }

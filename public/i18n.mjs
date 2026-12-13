@@ -128,3 +128,6 @@ Object.assign(EN,{'★ topladın':'★ collected','Önerilen hamle tahtada. Onay
 
 Object.assign(EN,{'Günün seviyesi hazır':'Your daily level is ready','Bugünün masası seni bekliyor. Birkaç hamlede bitir!':'Today’s table is waiting. Finish it in a few moves!','Serini kaybetme: bugünün seviyesini oyna.':'Keep your streak: play today’s level.','Her akşam hatırlat':'Remind me every evening','Tamam, her akşam 19:00’da hatırlatacağım':'OK, I’ll remind you every evening at 19:00'});
 templates.push([/^(\d+) günlük serin var$/,n=>n+'-day streak'],[/^Bölüm (\d+)$/,n=>'Chapter '+n]);
+
+Object.assign(EN,{'İnternet gelince alabilirsin':'Available when you are online'});
+templates.push([/^([\s\S]+) düşünüyor…$/,b=>b+' is thinking…'],[/^([^+]+) \+(\d+)$/,(b,n)=>b+' +'+n]);

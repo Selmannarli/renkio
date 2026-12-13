@@ -305,3 +305,16 @@ dialog.level-rewards-dialog{max-width:420px;padding:22px}
 .level-reminder-offer{display:block;width:100%;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px dashed #ffd34d99;background:transparent;color:inherit;font:800 14px/1.2 Nunito,system-ui,sans-serif;cursor:pointer}
 .level-reminder-offer::before{content:'🔔 '}
 .level-reminder-offer:disabled{opacity:.8;border-style:solid;cursor:default}
+
+/* 3-4 kişide sıradaki oyuncunun kartı genişler, adı tam görünür */
+#game>#scores.player-strip:has(>.player-card:nth-child(3)){transition:grid-template-columns .35s ease}
+#game>#scores.player-strip:has(>.player-card:nth-child(3)):not(:has(>.player-card:nth-child(4))):has(>.player-card:nth-child(1).active){grid-template-columns:1.75fr 1fr 1fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(3)):not(:has(>.player-card:nth-child(4))):has(>.player-card:nth-child(2).active){grid-template-columns:1fr 1.75fr 1fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(3)):not(:has(>.player-card:nth-child(4))):has(>.player-card:nth-child(3).active){grid-template-columns:1fr 1fr 1.75fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(4)):not(:has(>.player-card:nth-child(5))):has(>.player-card:nth-child(1).active){grid-template-columns:1.75fr 1fr 1fr 1fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(4)):not(:has(>.player-card:nth-child(5))):has(>.player-card:nth-child(2).active){grid-template-columns:1fr 1.75fr 1fr 1fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(4)):not(:has(>.player-card:nth-child(5))):has(>.player-card:nth-child(3).active){grid-template-columns:1fr 1fr 1.75fr 1fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(4)):not(:has(>.player-card:nth-child(5))):has(>.player-card:nth-child(4).active){grid-template-columns:1fr 1fr 1fr 1.75fr!important}
+#game>#scores.player-strip:has(>.player-card:nth-child(3))>.player-card.active>.player-name{font-size:12.5px!important;text-overflow:ellipsis}
+.level-goal.boss-thinking .level-goal-target>span{animation:level-think 1s ease-in-out infinite}
+@keyframes level-think{50%{opacity:.45}}
