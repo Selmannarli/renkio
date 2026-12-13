@@ -52,8 +52,8 @@ function starRow(count,total=3,cls='level-stars'){const row=el('span',cls);row.s
 function shapeSvg(s,color){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 40 40');svg.setAttribute('aria-hidden','true');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',SHAPE_PATHS[s]);p.setAttribute('fill',color);svg.append(p);return svg}
 
 export class LevelUI{
- constructor({onStart,sound,boardPoint,haptic}){
-  this.onStart=onStart;this.fx=new LevelFx(sound,haptic);this.boardPoint=boardPoint||(()=>null);this.seenUnlocked=loadProgress().unlocked;this.progress=loadProgress();this.chapter=chapterOf(Math.min(this.progress.unlocked,9999));
+ constructor({onStart,sound,boardPoint,haptic,onProgress}){
+  this.onStart=onStart;this.onProgress=onProgress||(()=>{});this.fx=new LevelFx(sound,haptic);this.boardPoint=boardPoint||(()=>null);this.seenUnlocked=loadProgress().unlocked;this.progress=loadProgress();this.chapter=chapterOf(Math.min(this.progress.unlocked,9999));
   $('levelMapClose').onclick=()=>$('levelMap').close();
   $('levelPrevChapter').onclick=()=>{this.chapter=Math.max(1,this.chapter-1);this.renderMap()};
   $('levelNextChapter').onclick=()=>{this.chapter=Math.min(chapterOf(this.progress.unlocked),this.chapter+1);this.renderMap()};
@@ -221,10 +221,21 @@ export class LevelUI{
   const offer=$('levelReminderOffer'),canOffer=res.won&&isDaily(L.n)&&nativeReminder()&&!reminderOn();offer.classList.toggle('hidden',!canOffer);
   offer.onclick=()=>{try{localStorage.setItem(REMINDER_KEY,'on')}catch{}syncReminder(this.progress,true);offer.textContent=t('Tamam, her akşam 19:00’da hatırlatacağım');offer.disabled=true};offer.disabled=false;offer.textContent=t('Her akşam hatırlat');
   syncReminder(this.progress);
+  $('levelDailyBoard').classList.add('hidden');try{this.onProgress({level:L.n,result:res,daily:isDaily(L.n)&&res.won?{key:String(L.n).slice(6),score:res.score,stars:res.stars}:null})}catch{}
   $('levelNext').classList.toggle('hidden',!res.won||isDaily(L.n));
   const nextLabel=$('levelNext').querySelector('.level-next-label')||$('levelNext');nextLabel.textContent=res.won&&!isDaily(L.n)&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)+1}`:'Sonraki';if(res.won&&!isDaily(L.n))for(let k=1;k<=3;k++)pretune(L.n+k);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
   if(!d.open)d.showModal();
   this.playResult(res,L);
+ }
+ // Hesap eşitlemesinden sonra ilerlemeyi yeniden oku (harita ve ana sayfa kartı).
+ refresh(){this.progress=loadProgress();this.renderHome();if($('levelMap').open)this.renderMap()}
+ // Günün seviyesi sıralaması (sonuç penceresinde).
+ showDailyBoard(data){
+  const box=$('levelDailyBoard');if(!data||!data.total){box.classList.add('hidden');return}
+  const list=box.querySelector('ol');list.replaceChildren();
+  for(const r of data.top.slice(0,5)){const li=document.createElement('li');li.classList.toggle('me',!!r.me);const rank=document.createElement('span');rank.className='rank';rank.textContent=String(r.rank);const name=document.createElement('span');name.className='name';name.textContent=r.name;const sc=document.createElement('b');sc.textContent=String(r.score);li.append(rank,name,sc);list.append(li)}
+  const me=data.me;box.querySelector('.level-daily-me').textContent=me&&me.rank>5?t('Sen')+': '+me.rank+'. · '+me.score:data.total>1?data.total+' '+t('oyuncu bugün oynadı'):'';
+  box.classList.remove('hidden');
  }
  showUnlock(theme){
   const box=$('levelResultUnlock');box.classList.toggle('hidden',!theme);if(!theme)return;

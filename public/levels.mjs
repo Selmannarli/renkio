@@ -129,13 +129,15 @@ export function buildLayout(n,variant=0,spec=recipe(n),seed=n){
 
 // Kalibrasyon tablosu: varyant, hamle sayısı, yıldız eşikleri (scripts/level-calibrate.mjs üretir).
 const TUNE_KEY='renkio-level-tuning';
-export function tunedFor(id){if(typeof id==='number'&&LEVEL_TABLE[id])return LEVEL_TABLE[id];try{return JSON.parse(globalThis.localStorage?.getItem(TUNE_KEY)||'{}')[id]||null}catch{return null}}
+// Zorluk taraması (Aralık 2026): hedef-bilen botun %60'tan az kazandığı patron dışı seviyeler yeniden ayarlandı (tuneLevel, 24 oyun, hedef %80).
+export const LEVEL_RETUNE={"43":{"v":0,"m":4,"s":[16,19,21],"t":"score"},"123":{"v":5,"m":6,"s":[0,33,36]},"128":{"v":3,"m":8,"s":[0,32,35]},"129":{"v":0,"m":5,"s":[18,20,23],"t":"score"},"156":{"v":0,"m":6,"s":[27,31,34],"t":"score"},"163":{"v":3,"m":8,"s":[0,33,40]},"168":{"v":0,"m":9,"s":[0,38,41]},"186":{"v":0,"m":6,"s":[42,45,48],"t":"score"},"202":{"v":0,"m":7,"s":[33,42,46],"t":"score"},"356":{"v":0,"m":8,"s":[36,42,44],"t":"score"},"371":{"v":0,"m":8,"s":[39,42,47],"t":"score"}};
+export function tunedFor(id){if(typeof id==='number'&&LEVEL_RETUNE[id])return LEVEL_RETUNE[id];if(typeof id==='number'&&LEVEL_TABLE[id])return LEVEL_TABLE[id];try{return JSON.parse(globalThis.localStorage?.getItem(TUNE_KEY)||'{}')[id]||null}catch{return null}}
 export function saveTuning(id,t){try{const all=JSON.parse(localStorage.getItem(TUNE_KEY)||'{}');all[id]=t;const keys=Object.keys(all);for(const k of keys.slice(0,Math.max(0,keys.length-400)))delete all[k];localStorage.setItem(TUNE_KEY,JSON.stringify(all))}catch{}}
 export const needsTuning=id=>!tunedFor(id);
 export function makeLevel(n){
  if(typeof n==='string')return makeDaily(n.replace(/^daily:/,''));
  n=Math.max(1,Math.floor(n));const tuned=tunedFor(n);
- const level=tuned?.t&&!LEVEL_TABLE[n]?buildLayout(n,tuned.v||0,forcedRecipe(n,tuned.t)):buildLayout(n,tuned?.v||0);
+ const level=tuned?.t&&(!LEVEL_TABLE[n]||LEVEL_RETUNE[n])?buildLayout(n,tuned.v||0,forcedRecipe(n,tuned.t)):buildLayout(n,tuned?.v||0);
  if(tuned){level.moves=tuned.m;level.stars=tuned.s}else{level.moves+=2;level.stars=estimateStars(level)}
  if(level.type==='score')level.goal.score=level.stars[0];
  return level;
@@ -240,6 +242,18 @@ export function simulate(level,random=Math.random){
 // Yerel ilerleme (çevrimdışı). Çevrimiçiyken hesapla eşitlenebilecek sade bir nesne.
 export const PROGRESS_KEY='renkio-levels';
 export function loadProgress(storage=globalThis.localStorage){try{const p=JSON.parse(storage?.getItem(PROGRESS_KEY)||'null');if(p&&typeof p==='object'&&p.stars)return {unlocked:Math.max(1,p.unlocked|0),stars:p.stars,best:p.best||{},daily:p.daily||{last:null,streak:0,stars:{}},updatedAt:p.updatedAt||0}}catch{}return {unlocked:1,stars:{},best:{},daily:{last:null,streak:0,stars:{}},updatedAt:0}}
+// Hesaptaki ilerlemeyi yerel ilerlemeyle birleştirir (her seviyede en iyisi; ilerleme geri gitmez).
+export function mergeRemoteProgress(remote,storage=globalThis.localStorage){
+ const local=loadProgress(storage);if(!remote||typeof remote!=='object')return local;
+ const out={...local,unlocked:Math.max(local.unlocked,remote.unlocked|0||1),stars:{...local.stars},best:{...local.best},daily:{...local.daily,stars:{...(local.daily?.stars||{})}}};
+ for(const [k,v]of Object.entries(remote.stars||{}))out.stars[k]=Math.max(out.stars[k]||0,v|0);
+ for(const [k,v]of Object.entries(remote.best||{}))out.best[k]=Math.max(out.best[k]||0,v|0);
+ const rd=remote.daily||{};for(const [k,v]of Object.entries(rd.stars||{}))out.daily.stars[k]=Math.max(out.daily.stars[k]||0,v|0);
+ if(rd.last&&(!out.daily.last||rd.last>out.daily.last)){out.daily.last=rd.last;out.daily.streak=rd.streak|0}else if(rd.last&&rd.last===out.daily.last)out.daily.streak=Math.max(out.daily.streak|0,rd.streak|0);
+ const changed=JSON.stringify([out.unlocked,out.stars,out.best,out.daily])!==JSON.stringify([local.unlocked,local.stars,local.best,local.daily]);
+ if(changed){out.updatedAt=Date.now();try{storage?.setItem(PROGRESS_KEY,JSON.stringify(out))}catch{}}
+ return out;
+}
 export function recordResult(progress,n,result,storage=globalThis.localStorage){
  const p={...progress,stars:{...progress.stars},best:{...progress.best},daily:{...(progress.daily||{}),stars:{...(progress.daily?.stars||{})}}};
  if(typeof n==='string'&&n.startsWith('daily:')){const key=n.slice(6);if(result.won){const prevKey=dailyKey(new Date(new Date(key+'T12:00:00').getTime()-864e5));if(p.daily.last!==key)p.daily.streak=p.daily.last===prevKey?(p.daily.streak||0)+1:1;p.daily.last=key;p.daily.stars[key]=Math.max(p.daily.stars[key]||0,result.stars);const keys=Object.keys(p.daily.stars).sort();for(const k of keys.slice(0,Math.max(0,keys.length-60)))delete p.daily.stars[k]}}

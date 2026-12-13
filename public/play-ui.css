@@ -344,3 +344,28 @@ dialog.level-rewards-dialog{max-width:420px;padding:22px}
  #game #levelGoal{padding-block:6px}
  #game .hand-panel{padding:7px!important;gap:6px 8px!important}
 }
+/* Ana sayfa: Çevrim içi / Tek başına grupları */
+.play-card{display:flex;flex-direction:column}
+.home-group{display:flex;flex-direction:column}
+.home-group+.home-group,.offline-banner+.home-group{margin-top:18px}
+.home-group-title{display:flex;align-items:center;gap:7px;margin:0 2px 10px;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#a99bc4)}
+.home-group-title [data-icon]{width:16px;height:16px;opacity:.8}
+.home-solo>.level-entry{margin:0}
+.solo-entry{width:100%;display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:10px 14px;min-height:58px;border-radius:18px;border:1px solid #bfe7d8;background:linear-gradient(135deg,#dff7ee,#bfeedd);color:#1f5a47;text-align:left;cursor:pointer;box-shadow:0 4px 0 #8fd0b8}
+.solo-entry:active{transform:translateY(3px);box-shadow:0 1px 0 #8fd0b8}
+.solo-entry-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff9;flex:none}
+.solo-entry-copy{display:flex;flex-direction:column;flex:1;min-width:0}
+.solo-entry-copy b{font-size:15px}.solo-entry-copy small{font-size:12px;opacity:.8}
+.solo-entry>i{width:18px;height:18px;opacity:.7}
+body.is-offline .home-solo{order:-1;margin-top:0}
+body.is-offline .offline-banner{order:-2;margin:0 0 14px}
+body.is-offline .home-online{margin-top:18px;opacity:.55}
+/* Günün seviyesi sıralaması */
+.level-daily-board{margin:10px 0 4px;padding:10px 12px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff1f;text-align:left}
+.level-daily-board h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.level-daily-board ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.level-daily-board li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:4px 8px;border-radius:10px;font-size:14px}
+.level-daily-board li.me{background:#ffd76a33;font-weight:800}
+.level-daily-board .rank{font-weight:900;opacity:.7}.level-daily-board .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.level-daily-me{margin:6px 0 0;font-size:12px;opacity:.75}.level-daily-me:empty{display:none}
+body[data-theme=day] .level-daily-board{background:#7740b50f;border-color:#7740b522}

@@ -9,6 +9,8 @@ import {migrateGiftMessages,migrateRoomMessages,directMessages,sendDirect,conver
 import {markAdmin,debitDiamonds,gift,buyPracticeTime} from './economy-update.mjs';
 import {tableGameView,expireTableGame,startTableGame,respondTableGame,pickTableGame,dismissTableGame,cancelTableGame} from './table-games.mjs';
 import {extendTurn} from './public/time-support.mjs';
+import {syncLevels,dailyBoard} from './level-progress.mjs';
+import {rewardDay as levelDay} from './rewards.mjs';
 import {kickSeat,openRoomEntry,waitingRoomFor,leaveLobby,sweepAwayLobby} from './room-lifecycle.mjs';
 import {registerPush,PushNotifications} from './push-notifications.mjs';
 import {ensureAdminFriends,ADMIN_PLAYER_ID} from './admin-friends.mjs';
@@ -128,6 +130,8 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/api/supports/time/practice'){const p=await account(b);const result=buyPracticeTime(social.profiles[p.id],b.receipt);await persist();return reply(res,200,result)}
  if(u.pathname==='/api/activity'){const p=await account(b),profile=social.profiles[p.id];const acknowledged=new Set(Array.isArray(b.ack)?b.ack.filter(v=>typeof v==='string').slice(0,200):[]);if(acknowledged.size){let changed=false;for(const n of profile.giftInbox||[])if(acknowledged.has(n.id)&&!n.seen){n.seen=true;changed=true}if(changed)await persist()}return reply(res,200,{gifts:(profile.giftInbox||[]).filter(n=>!n.seen),...(b.friends?{friends:friends.view(p.id,rooms)}:{})})}
  if(u.pathname==='/api/gifts'){const p=await account(b),to=resolvePlayerId(social.profiles,b.playerId);const result=gift(social,p.id,to,b.item,b.amount??1,b.receipt);await persist();for(const candidate of rooms.values())if(!candidate.closedAt&&candidate.seats.length===2&&candidate.seats.some(s=>s.playerId===p.id)&&candidate.seats.some(s=>s.playerId===to))broadcast(candidate);const target=social.profiles[to];target.messageLinks??={};let link=Object.keys(target.messageLinks).find(k=>target.messageLinks[k]===p.id);if(!link){link=newCode();while(target.messageLinks[link])link=newCode();target.messageLinks[link]=p.id;await persist()}push.notify(to,{id:'gift:'+b.receipt,kind:'message',title:'Hediye',body:p.name+' sana bir hediye gönderdi.',room:link}).catch(()=>{});return reply(res,200,result)}
+ if(u.pathname==='/api/levels/sync'){const p=await account(b),profile=social.profiles[p.id];const result=syncLevels(profile,b,Date.now(),{rewards:EXPERIMENTAL});await persist();return reply(res,200,result)}
+ if(u.pathname==='/api/levels/daily'){const p=await account(b);const key=/^\d{4}-\d{2}-\d{2}$/.test(String(b.key||''))?String(b.key):levelDay();return reply(res,200,dailyBoard(social.profiles,key,p.id))}
  if(u.pathname==='/api/tutorial'||u.pathname==='/api/tutorial/finish'){
  const p=await account(b),profile=social.profiles[p.id];
  if(u.pathname.endsWith('/finish')){saveTutorial(profile,b);await persist()}
