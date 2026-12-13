@@ -318,3 +318,29 @@ dialog.level-rewards-dialog{max-width:420px;padding:22px}
 #game>#scores.player-strip:has(>.player-card:nth-child(3))>.player-card.active>.player-name{font-size:12.5px!important;text-overflow:ellipsis}
 .level-goal.boss-thinking .level-goal-target>span{animation:level-think 1s ease-in-out infinite}
 @keyframes level-think{50%{opacity:.45}}
+.toast{pointer-events:none!important}
+.level-node.locked{color:#76688c;background:#e9e2f2;border-color:#cfc3df}.level-node.boss.locked{opacity:.85}
+/* Kalabalık lobide Başlat hep görünsün */
+#start{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 22px #6b4a1f33,0 -10px 18px 6px var(--lobby-bg,#fbf8ffcc)}
+/* Yatay ekran / tablet / masaüstü: tahta solda büyük, oyuncular-hedef-taşlar sağ sütunda */
+@media (orientation:landscape) and (min-width:700px) and (min-aspect-ratio:5/4){
+ #game.game-screen{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(280px,32vw,420px);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"top top" "board scores" "board goal" "board hand";column-gap:12px;row-gap:8px;min-height:0!important;padding-bottom:10px!important;align-content:stretch}
+ #game .game-topline{grid-area:top}
+ #game .last-move-slot{grid-area:top;justify-self:center;z-index:3}
+ #game #scores{grid-area:scores;min-width:0;flex-wrap:wrap;align-self:start}
+ #game #levelGoal{grid-area:goal;align-self:start}
+ #game .board-area{grid-area:board;min-height:0!important;height:auto!important}
+ #game .hand-panel{grid-area:hand;align-self:end;grid-template-columns:minmax(0,1fr) 70px!important}
+ #game .hand-panel .rack{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;max-width:none}
+ #game .hand-panel .rack [data-id]{width:auto!important;max-width:none;aspect-ratio:1;height:auto!important}
+ #game .hand-panel .minor-actions{flex-wrap:wrap}
+ #game:has(#levelGoal.hidden){grid-template-areas:"top top" "board scores" "board scores" "board hand"}
+}
+@media (orientation:landscape) and (min-width:700px) and (min-aspect-ratio:5/4) and (max-height:500px){
+ #game.game-screen{row-gap:5px;padding-top:0!important}
+ #game .game-topline{min-height:0;padding-block:2px}
+ #game #scores .illustrated-avatar{transform:scale(.8)}
+ #game .hand-panel .rack-label{display:none}
+ #game #levelGoal{padding-block:6px}
+ #game .hand-panel{padding:7px!important;gap:6px 8px!important}
+}
