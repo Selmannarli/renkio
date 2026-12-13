@@ -47,3 +47,16 @@ test('bölüm 1 seviyeleri bot tarafından çoğunlukla çözülür',()=>{
  const random=rng(42);
  for(const n of [4,6,7,12,25]){const L=makeLevel(n);const res=Array.from({length:8},()=>simulate(L,random));assert.ok(res.filter(r=>r.won).length>=5,`seviye ${n}`)}
 });
+
+test('günün seviyesi tarihe bağlı, seri ardışık günlerde artar',async()=>{
+ const {makeLevel,dailyKey,dailyStreak,tuneLevel}=await import('../public/levels.mjs');
+ assert.deepEqual(makeLevel('daily:2026-12-14'),makeLevel('daily:2026-12-14'));
+ assert.equal(makeLevel('daily:2026-12-13').type,'boss');
+ assert.equal(dailyKey(new Date(2026,0,5)),'2026-01-05');
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+ let p=loadProgress(storage);
+ p=recordResult(p,'daily:2026-12-12',{won:true,stars:2,score:9},storage);
+ p=recordResult(p,'daily:2026-12-13',{won:true,stars:1,score:9},storage);
+ assert.equal(dailyStreak(p,'2026-12-13'),2);assert.equal(dailyStreak(p,'2026-12-15'),0);assert.equal(p.unlocked,1);
+ const t=tuneLevel(731);assert.ok(t&&t.m>=3&&t.s.length===3);
+});

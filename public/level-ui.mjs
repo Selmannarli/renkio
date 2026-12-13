@@ -1,5 +1,6 @@
 // Seviye modu arayüzü: seviye haritası, seviye girişi, oyun içi hedef çubuğu ve sonuç penceresi.
-import {makeLevel,loadProgress,recordResult,totalStars,levelProgress,CHAPTER_SIZE,chapterOf,bossOf,isBossLevel} from './levels.mjs';
+import {makeLevel,loadProgress,recordResult,totalStars,levelProgress,CHAPTER_SIZE,chapterOf,bossOf,isBossLevel,needsTuning,saveTuning,tuneLevel,dailyKey,dailyStreak,chapterDone,bossAvatar} from './levels.mjs';
+import {playerAvatar} from './profile-art.mjs';
 import {COLORS,COLOR_NAMES,SHAPE_NAMES,SHAPE_PATHS} from './ui.mjs';
 import {LevelFx,centerOf} from './level-fx.mjs';
 
@@ -8,6 +9,21 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const span=(text,cls)=>el('span',cls,String(text));
 const TYPE_LABEL={score:'Puan hedefi',altili:'Altılı yap',cover:'Yıldızları kapat',boss:'Patron maçı'};
 const TYPE_ICON={score:'◎',altili:'6',cover:'★',boss:'♛'};
+const isDaily=id=>typeof id==='string'&&id.startsWith('daily:');
+export const levelTitle=id=>isDaily(id)?'Günün seviyesi':`Seviye ${id}`;
+// Tablo dışındaki seviyeler arka planda bir kez kalibre edilir.
+let worker=null;const waiting=new Map();
+function tune(id){
+ if(!needsTuning(id))return Promise.resolve(true);
+ if(waiting.has(id))return waiting.get(id);
+ const job=new Promise(resolve=>{
+  const done=t=>{if(t)saveTuning(id,t);waiting.delete(id);resolve(!!t)};
+  try{worker??=new Worker('/level-worker.mjs',{type:'module'});const onMessage=e=>{if(e.data?.id!==id)return;worker.removeEventListener('message',onMessage);done(e.data.tuning)};worker.addEventListener('message',onMessage);worker.postMessage({id,job:id})}
+  catch{setTimeout(()=>done(tuneLevel(id)),30)}
+ });
+ waiting.set(id,job);return job;
+}
+export const pretune=id=>{if(needsTuning(id))tune(id)};
 
 export function goalText(level){
  if(level.type==='score')return `${level.goal.score} puana ulaş`;
@@ -29,15 +45,18 @@ export class LevelUI{
   $('levelRetry').onclick=()=>{$('levelResult').close();this.onStart(this.lastLevel)};
   $('levelNext').onclick=()=>{$('levelResult').close();this.openIntro(this.lastLevel+1)};
   $('levelOpenMap').onclick=()=>{$('levelResult').close();this.openMap()};
-  this.renderHome();
+  $('dailyLevelButton').onclick=()=>this.openIntro('daily:'+dailyKey());$('levelMapDaily').onclick=()=>this.openIntro('daily:'+dailyKey());
+  this.renderHome();pretune('daily:'+dailyKey());pretune(this.progress.unlocked);
  }
  renderHome(){
   const p=this.progress,next=p.unlocked;$('levelHomeLevel').textContent=String(next);$('levelHomeStars').textContent=String(totalStars(p));
+  const today=dailyKey(),stars=p.daily?.stars?.[today]||0,streak=dailyStreak(p,today);
+  for(const id of ['dailyLevelButton','levelMapDaily']){const b=$(id);b.classList.toggle('done',stars>0);b.querySelector('.daily-state').replaceChildren(stars?starRow(stars,3,'level-stars'):span('Oyna'));b.querySelector('.daily-streak').textContent=streak?String(streak):'';b.querySelector('.daily-streak').classList.toggle('hidden',!streak)}
  }
  openMap(){this.progress=loadProgress();this.chapter=Math.min(this.chapter,chapterOf(this.progress.unlocked));this.renderMap();if(!$('levelMap').open)$('levelMap').showModal();$('levelMap').querySelector('.level-node.current')?.scrollIntoView({block:'center'})}
  renderMap(){
   const p=this.progress,ch=this.chapter,first=(ch-1)*CHAPTER_SIZE+1,boss=bossOf(first);
-  $('levelChapterTitle').textContent=`Bölüm ${ch}`;$('levelChapterBoss').textContent=`Patron: ${boss}`;
+  $('levelChapterTitle').textContent=`Bölüm ${ch}`;$('levelChapterBoss').textContent=chapterDone(p,ch)?`${boss} yenildi · Bölüm tamamlandı`:`Patron: ${boss}`;$('levelMap').classList.toggle('chapter-done',chapterDone(p,ch));this.renderHome();
   let got=0;for(let n=first;n<first+CHAPTER_SIZE;n++)got+=p.stars[n]||0;$('levelChapterStars').textContent=`${got}/${CHAPTER_SIZE*3}`;
   $('levelPrevChapter').disabled=ch<=1;$('levelNextChapter').disabled=ch>=chapterOf(p.unlocked);
   const grid=$('levelGrid');grid.replaceChildren();
@@ -54,10 +73,17 @@ export class LevelUI{
   const fresh=p.unlocked>this.seenUnlocked?grid.querySelector('.level-node.current'):null;this.seenUnlocked=Math.max(this.seenUnlocked,p.unlocked);
   if(fresh){fresh.classList.add('just-unlocked');setTimeout(()=>{const c=centerOf(fresh);this.fx.burst(c.x,c.y,{count:30,power:6});this.fx.chime(2)},420)}
  }
- openIntro(n){
-  this.progress=loadProgress();if(n>this.progress.unlocked)return this.openMap();
-  this.introLevel=n;const level=makeLevel(n);
-  $('levelIntroTitle').textContent=`Seviye ${n}`;$('levelIntroType').textContent=TYPE_LABEL[level.type];$('levelIntroIcon').textContent=TYPE_ICON[level.type];$('levelIntro').dataset.type=level.type;
+ async openIntro(n){
+  this.progress=loadProgress();if(!isDaily(n)&&n>this.progress.unlocked)return this.openMap();
+  this.introLevel=n;const d=$('levelIntro'),token=(this.introToken=(this.introToken||0)+1);
+  if(needsTuning(n)){
+   $('levelIntroTitle').textContent=levelTitle(n);d.dataset.loading='true';$('levelIntroStart').disabled=true;$('levelIntroGoal').textContent='Seviye hazırlanıyor…';$('levelIntroType').textContent='';$('levelIntroStars').replaceChildren();$('levelIntroLegend').replaceChildren();$('levelIntroBoss').replaceChildren();
+   if(!d.open)d.showModal();const ok=await tune(n);if(token!==this.introToken||!d.open)return;
+   if(!ok){$('levelIntroGoal').textContent='Bu seviye hazırlanamadı. Tekrar dene.';return}
+  }
+  d.dataset.loading='false';$('levelIntroStart').disabled=false;const level=makeLevel(n);
+  $('levelIntroTitle').textContent=levelTitle(n);$('levelIntroType').textContent=TYPE_LABEL[level.type];$('levelIntroIcon').textContent=TYPE_ICON[level.type];$('levelIntro').dataset.type=level.type;
+  $('levelIntroBoss').replaceChildren(...(level.boss?[playerAvatar(level.boss,1,'',false,bossAvatar(level.boss),'boss:'+level.boss)]:[]));
   $('levelIntroGoal').textContent=goalText(level);$('levelIntroMoves').textContent=String(level.moves);
   const stars=$('levelIntroStars');stars.replaceChildren();
   const first=level.type==='score'?`${level.stars[0]} puan`:level.type==='boss'?'Kazan':'Hedefi tamamla';
@@ -72,7 +98,7 @@ export class LevelUI{
   if(level.type==='cover')add('goal','Yıldızlı karelerin hepsini doldur');
   if(level.type!=='score'&&level.type!=='boss')add('spare','Erken bitirirsen kalan her hamle +5 puan');
   legend.classList.toggle('hidden',!legend.children.length);
-  const best=this.progress.best[n];$('levelIntroBest').textContent=best?`En iyi: ${best} puan`:'';
+  const best=isDaily(n)?null:this.progress.best[n];$('levelIntroBest').textContent=best?`En iyi: ${best} puan`:'';
   if(!$('levelIntro').open)$('levelIntro').showModal();
  }
  // Oyun içi hedef çubuğu.
@@ -80,7 +106,7 @@ export class LevelUI{
   const bar=$('levelGoal');if(!game?.level){bar.classList.add('hidden');document.body.classList.remove('level-play');return}
   document.body.classList.add('level-play');bar.classList.remove('hidden');
   const L=game.level,p=levelProgress(game),me=game.players[0];
-  $('levelGoalTitle').textContent=`Seviye ${L.n}`;
+  $('levelGoalTitle').textContent=levelTitle(L.n);
   let target='',now='';
   if(L.type==='score'){target=`${L.goal.score} puan`;now=`${me.score}/${L.goal.score}`}
   else if(L.type==='altili'){target=L.goal.altili>1?`${L.goal.altili} altılı`:'1 altılı';now=`${p.altili}/${L.goal.altili}`}
@@ -110,13 +136,14 @@ export class LevelUI{
   const before=this.progress.unlocked;this.progress=recordResult(loadProgress(),L.n,res);this.renderHome();
   const d=$('levelResult');d.dataset.won=String(res.won);
   $('levelResultTitle').textContent=res.won?(L.type==='boss'?`${L.boss} yenildi!`:'Seviye geçildi!'):'Bu sefer olmadı';
-  $('levelResultSub').textContent=res.won?`Seviye ${L.n}`:L.type==='boss'?`${L.boss} kazandı · tekrar dene`:'Tekrar denemek bedava';
+  $('levelResultSub').textContent=res.won?levelTitle(L.n):L.type==='boss'?`${L.boss} kazandı · tekrar dene`:'Tekrar denemek bedava';
   $('levelResultStars').replaceChildren(starRow(res.stars,3,'level-stars big'));
   $('levelResultScore').textContent=String(res.score);
   $('levelResultBoss').textContent=L.type==='boss'?`${L.boss}: ${res.boss??game.players[1].score}`:'';
   const unlockedNow=this.progress.unlocked>before;
-  $('levelResultNote').textContent=res.won&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)} tamamlandı!`:unlockedNow?`Seviye ${L.n+1} açıldı`:'';
-  $('levelNext').classList.toggle('hidden',!res.won);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
+  const streak=dailyStreak(this.progress);
+  $('levelResultNote').textContent=isDaily(L.n)?(res.won?(streak>1?`${streak} gündür seri!`:'Yarın yeni seviye seni bekliyor'):''):res.won&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)} tamamlandı!`:unlockedNow?`Seviye ${L.n+1} açıldı`:'';
+  $('levelNext').classList.toggle('hidden',!res.won||isDaily(L.n));if(res.won&&!isDaily(L.n))pretune(L.n+1);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
   if(!d.open)d.showModal();
   this.playResult(res,L);
  }

@@ -4,7 +4,9 @@ import {validate,play,exchange,bestMove} from './engine.mjs';
 import {LEVEL_TABLE} from './levels-table.mjs';
 
 export const CHAPTER_SIZE=25;
-export const BOSSES=['Pof','Robot','Kedi','Tepegöz','Ejder','Denizanası','Yıldız'];
+export const BOSSES=['Pof','Robot','Kedi','Tepegöz','Ejder','Denizanası'];
+// Patronlar oyundaki karakterlerdir: yüz numarası AVATAR_NAMES sırasıyla aynı.
+export const bossAvatar=name=>{const face=Math.max(0,BOSSES.indexOf(name));return {face,color:[3,5,1,0,4,6][face]??face}};
 export const LEFTOVER_MOVE_BONUS=5;
 const key=(x,y)=>`${x},${y}`;
 const NEAR=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -54,9 +56,9 @@ const CH1=[
 // Bölüm 1 sonrası: tohuma bağlı, bölüm ilerledikçe zorlaşan tarif.
 function recipe(n){
  const forced=LEVEL_TABLE[n]?.t;
- if(forced){const o=recipeBase(n);if(o.type!==forced){o.type=forced;delete o.goals;delete o.altili}return o}
- return recipeBase(n);
+ return forced?forcedRecipe(n,forced):recipeBase(n);
 }
+function forcedRecipe(n,type){const o=recipeBase(n);if(o.type!==type){o.type=type;delete o.goals;delete o.altili}return o}
 function recipeBase(n){
  if(n<=CHAPTER_SIZE)return {...CH1[n-1]};
  const r=rng(hashSeed('recipe',n)),ch=chapterOf(n),i=(n-1)%CHAPTER_SIZE+1,d=Math.min(1,(ch-1)/12+i/CHAPTER_SIZE/12);
@@ -75,8 +77,8 @@ const inside=(a,x,y)=>x>=a.x0&&x<=a.x1&&y>=a.y0&&y<=a.y1;
 function frontier(board,area,taken){const out=new Map();for(const pos of Object.keys(board)){const [x,y]=pos.split(',').map(Number);for(const [dx,dy]of NEAR){const k=key(x+dx,y+dy);if(!board[k]&&!taken[k]&&inside(area,x+dx,y+dy))out.set(k,[x+dx,y+dy])}}return [...out.values()]}
 
 // Seviye düzeni: masadaki hazır taşlar, kayalar, kilitler, bonus ve hedef kareleri, sabit başlangıç eli.
-export function buildLayout(n,variant=0){
- const spec=recipe(n),r=rng(hashSeed('layout',n,variant)),area=areaOf(spec.half),pool=shuffle(orderedTiles(),r),board={},taken={};
+export function buildLayout(n,variant=0,spec=recipe(n),seed=n){
+ const r=rng(hashSeed('layout',seed,variant)),area=areaOf(spec.half),pool=shuffle(orderedTiles(),r),board={},taken={};
  const takeTile=(c,s)=>{const i=pool.findIndex(t=>t.c===c&&t.s===s);return i<0?null:pool.splice(i,1)[0]};
  const lines=[];
  if(spec.type==='altili'){
@@ -122,13 +124,18 @@ export function buildLayout(n,variant=0){
  for(const l of lines)for(const m of l.missing.slice(0,spec.gift?6:6-l.cells.length)){const t=takeTile(m.c,m.s);if(t&&hand.length<5)hand.push(t)}
  shuffle(hand,r);
  while(hand.length<6&&pool.length)hand.push(pool.pop());
- return {n,variant,chapter:chapterOf(n),index:(n-1)%CHAPTER_SIZE+1,type:spec.type,goal:{score:0,altili:spec.type==='altili'?Math.max(1,lines.length):0,cover:goalCells.length},moves:spec.moves,area,board,blocked,locks,bonusCells,goalCells,keepTypes:Object.fromEntries(lines.flatMap(l=>l.missing.map(m=>[m.c+','+m.s,15]))),hand,boss:spec.type==='boss'?bossOf(n):null,bossStrength:spec.bossStrength??.5};
+ return {n,variant,chapter:spec.daily?0:chapterOf(n),index:spec.daily?0:(n-1)%CHAPTER_SIZE+1,daily:spec.daily||null,type:spec.type,goal:{score:0,altili:spec.type==='altili'?Math.max(1,lines.length):0,cover:goalCells.length},moves:spec.moves,area,board,blocked,locks,bonusCells,goalCells,keepTypes:Object.fromEntries(lines.flatMap(l=>l.missing.map(m=>[m.c+','+m.s,15]))),hand,boss:spec.type==='boss'?(spec.boss||bossOf(n)):null,bossStrength:spec.bossStrength??.5};
 }
 
 // Kalibrasyon tablosu: varyant, hamle sayısı, yıldız eşikleri (scripts/level-calibrate.mjs üretir).
+const TUNE_KEY='renkio-level-tuning';
+export function tunedFor(id){if(typeof id==='number'&&LEVEL_TABLE[id])return LEVEL_TABLE[id];try{return JSON.parse(globalThis.localStorage?.getItem(TUNE_KEY)||'{}')[id]||null}catch{return null}}
+export function saveTuning(id,t){try{const all=JSON.parse(localStorage.getItem(TUNE_KEY)||'{}');all[id]=t;const keys=Object.keys(all);for(const k of keys.slice(0,Math.max(0,keys.length-400)))delete all[k];localStorage.setItem(TUNE_KEY,JSON.stringify(all))}catch{}}
+export const needsTuning=id=>!tunedFor(id);
 export function makeLevel(n){
- n=Math.max(1,Math.floor(n));const tuned=LEVEL_TABLE[n];
- const level=buildLayout(n,tuned?.v||0);
+ if(typeof n==='string')return makeDaily(n.replace(/^daily:/,''));
+ n=Math.max(1,Math.floor(n));const tuned=tunedFor(n);
+ const level=tuned?.t&&!LEVEL_TABLE[n]?buildLayout(n,tuned.v||0,forcedRecipe(n,tuned.t)):buildLayout(n,tuned?.v||0);
  if(tuned){level.moves=tuned.m;level.stars=tuned.s}else{level.moves+=2;level.stars=estimateStars(level)}
  if(level.type==='score')level.goal.score=level.stars[0];
  return level;
@@ -232,10 +239,52 @@ export function simulate(level,random=Math.random){
 
 // Yerel ilerleme (çevrimdışı). Çevrimiçiyken hesapla eşitlenebilecek sade bir nesne.
 export const PROGRESS_KEY='renkio-levels';
-export function loadProgress(storage=globalThis.localStorage){try{const p=JSON.parse(storage?.getItem(PROGRESS_KEY)||'null');if(p&&typeof p==='object'&&p.stars)return {unlocked:Math.max(1,p.unlocked|0),stars:p.stars,best:p.best||{},updatedAt:p.updatedAt||0}}catch{}return {unlocked:1,stars:{},best:{},updatedAt:0}}
+export function loadProgress(storage=globalThis.localStorage){try{const p=JSON.parse(storage?.getItem(PROGRESS_KEY)||'null');if(p&&typeof p==='object'&&p.stars)return {unlocked:Math.max(1,p.unlocked|0),stars:p.stars,best:p.best||{},daily:p.daily||{last:null,streak:0,stars:{}},updatedAt:p.updatedAt||0}}catch{}return {unlocked:1,stars:{},best:{},daily:{last:null,streak:0,stars:{}},updatedAt:0}}
 export function recordResult(progress,n,result,storage=globalThis.localStorage){
- const p={...progress,stars:{...progress.stars},best:{...progress.best}};
- if(result.won){p.stars[n]=Math.max(p.stars[n]||0,result.stars);p.best[n]=Math.max(p.best[n]||0,result.score);p.unlocked=Math.max(p.unlocked,n+1)}
+ const p={...progress,stars:{...progress.stars},best:{...progress.best},daily:{...(progress.daily||{}),stars:{...(progress.daily?.stars||{})}}};
+ if(typeof n==='string'&&n.startsWith('daily:')){const key=n.slice(6);if(result.won){const prevKey=dailyKey(new Date(new Date(key+'T12:00:00').getTime()-864e5));if(p.daily.last!==key)p.daily.streak=p.daily.last===prevKey?(p.daily.streak||0)+1:1;p.daily.last=key;p.daily.stars[key]=Math.max(p.daily.stars[key]||0,result.stars);const keys=Object.keys(p.daily.stars).sort();for(const k of keys.slice(0,Math.max(0,keys.length-60)))delete p.daily.stars[k]}}
+ else if(result.won){p.stars[n]=Math.max(p.stars[n]||0,result.stars);p.best[n]=Math.max(p.best[n]||0,result.score);p.unlocked=Math.max(p.unlocked,n+1)}
  p.updatedAt=Date.now();try{storage?.setItem(PROGRESS_KEY,JSON.stringify(p))}catch{}return p;
 }
 export const totalStars=p=>Object.values(p.stars).reduce((a,b)=>a+b,0);
+
+// Günün seviyesi: tarihe bağlı tohum, herkes için aynı masa. Hafta içi zorluk artar, pazar patron günüdür.
+export const dailyKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+export function dailyRecipe(key){
+ const r=rng(hashSeed('daily',key)),day=new Date(key+'T12:00:00').getDay(),d=[.75,.2,.3,.4,.5,.6,.7][day];
+ const obstacles={rocks:Math.floor(r()*(2+4*d)),locks:Math.floor(r()*(1+3*d)),bonus:Array.from({length:1+Math.floor(r()*3)},()=>pick(r,['2x','3x','+5','+5','+8']))};
+ if(day===0)return {daily:key,type:'boss',half:4,preset:8,moves:6,boss:pick(r,BOSSES),bossStrength:.75,...obstacles};
+ const type=pick(r,['score','cover','altili','score','cover']),o={daily:key,type,half:r()<.5?3:4,preset:6+Math.floor(r()*4),moves:5+Math.floor(r()*2),...obstacles};
+ if(type==='cover'){o.goals=3+Math.floor(r()*2);o.far=d>.5&&r()<.5}
+ if(type==='altili'){o.altili=d>.55&&r()<.5?2:1;o.line=r()<.5?5:4}
+ return o;
+}
+export function buildDaily(key,variant=0){const spec=dailyRecipe(key);return buildLayout(1e6+hashSeed(key)%1e6,variant,spec,'daily:'+key)}
+export function makeDaily(key){
+ const tuned=tunedFor('daily:'+key),level=buildDaily(key,tuned?.v||0);level.n='daily:'+key;
+ if(tuned){level.moves=tuned.m;level.stars=tuned.s}else{level.moves+=2;level.stars=estimateStars(level)}
+ if(level.type==='score')level.goal.score=level.stars[0];
+ return level;
+}
+const quant=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]};
+// Çalışma anında kalibrasyon (tablo dışındaki seviyeler ve günün seviyesi için): botla oynatır,
+// çözülemeyen düzeni eler, hamle ve yıldız eşiklerini belirler. Sonuç önbelleğe yazılır.
+export function tuneLevel(id,{runs=12,variants=6,maxExtra=3,need=.75,budgetMs=6000}={}){
+ const started=Date.now();
+ const daily=typeof id==='string'&&id.startsWith('daily:'),key=daily?id.slice(6):null;
+ const build=(v,forced)=>daily?buildDaily(key,v):forced?buildLayout(id,v,forcedRecipe(id,forced)):buildLayout(id,v);
+ const ch=daily?3:chapterOf(id),f=Math.min(1,.78+.02*ch);let fallback=null;
+ for(const forced of [null,'score'])for(let v=0;v<variants;v++)for(let extra=0;extra<=maxExtra;extra++){
+  if(!forced&&Date.now()-started>budgetMs){if(fallback?.rate>=.6)return {v:fallback.v,m:fallback.m,s:fallback.s};break}
+  const level=build(v,forced);
+  if(level.type==='altili'&&level.goal.altili<1||level.type==='cover'&&!level.goal.cover)break;
+  level.moves+=extra;if(level.type==='score'){level.stars=[0,0,0];level.goal.score=0}else level.stars=[0,1e9,1e9];
+  const random=rng(hashSeed('tune',id,v,extra)),res=Array.from({length:runs},()=>simulate(level,random));
+  if(level.type==='score'){const sc=res.map(r=>r.score),t1=Math.max(4,Math.floor(quant(sc,.12)*f)),t2=Math.max(t1+2,Math.round(quant(sc,.5)*f));return {v,m:level.moves,s:[t1,t2,Math.max(t2+2,Math.round(quant(sc,.85)*f))],...(forced?{t:forced}:{})}}
+  const won=res.filter(r=>r.won),rate=won.length/runs,sc=won.length?won.map(r=>r.score):[0],s2=Math.round(quant(sc,.45)*f),t={v,m:level.moves,s:[0,s2,Math.max(s2+3,Math.round(quant(sc,.85)*f))]};
+  if(rate>=need)return t;if(!fallback||rate>fallback.rate)fallback={...t,rate};
+ }
+ return fallback?.rate>=.5?{v:fallback.v,m:fallback.m,s:fallback.s}:null;
+}
+export function dailyStreak(progress,today=dailyKey()){const d=progress.daily||{};if(!d.last)return 0;const yesterday=dailyKey(new Date(new Date(today+'T12:00:00').getTime()-864e5));return d.last===today||d.last===yesterday?d.streak||0:0}
+export const chapterDone=(progress,ch)=>(progress.stars[ch*CHAPTER_SIZE]||0)>0;

@@ -113,3 +113,6 @@ templates.push([/^Seviye (\d+)$/,n=>'Level '+n],[/^SEVİYE (\d+)$/,n=>'LEVEL '+n
 
 Object.assign(EN,{'Hedef tamam!':'Goal reached!'});
 templates.push([/^Kalan (\d+) hamle \+(\d+)$/,(n,b)=>n+' moves left +'+b],[/^([\s\S]+) · Kalan (\d+) hamle \+(\d+)$/,(a,n,b)=>a+' · '+n+' moves left +'+b]);
+
+Object.assign(EN,{'Günün seviyesi':'Daily level','Her gün yeni bir masa':'A new table every day','Oyna':'Play','İnternet yok':'No internet','Seviyeler ve Miko ile çevrimdışı oynayabilirsin.':'You can play Levels and Miko offline.',"İnternet yok. Çevrimdışı Seviyeler'i oynayabilirsin.":'No internet. You can play Levels offline.','Bu denemedeki ipuçların bitti.':'No hints left for this attempt.','Seviye hazırlanıyor…':'Preparing level…','Bu seviye hazırlanamadı. Tekrar dene.':'This level could not be prepared. Try again.','Yarın yeni seviye seni bekliyor':'A new level awaits tomorrow','GÜNÜN SEVİYESİ':'DAILY LEVEL'});
+templates.push([/^(\d+) gündür seri!$/,n=>n+'-day streak!'],[/^([\s\S]+) yenildi · Bölüm tamamlandı$/,b=>b+' defeated · Chapter complete']);
