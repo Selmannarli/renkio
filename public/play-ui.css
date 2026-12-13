@@ -236,3 +236,32 @@ body.is-offline #home .daily-reward{opacity:.55;filter:grayscale(.3)}
 .offline-banner>span:nth-child(2){flex:1;min-width:0}
 .offline-miko{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:8px 14px;font:900 13px/1 Nunito,system-ui,sans-serif;background:#ffb84d;color:#4a2c00;cursor:pointer}
 .offline-miko svg{width:16px;height:16px}
+
+/* 1.16: seviye başlangıç kartı, son hamle uyarısı, harita yolu, ipuçları */
+.board-area{position:relative}
+.level-splash{position:absolute;left:50%;top:42%;z-index:30;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;min-width:min(78%,300px);padding:18px 22px 16px;border-radius:22px;background:linear-gradient(180deg,#a07ae8,#6f48c2);color:#fff;text-align:center;box-shadow:0 10px 0 #4d2f94,0 18px 40px #1a0e3a88;cursor:pointer;animation:level-splash-in .45s cubic-bezier(.2,1.5,.4,1) both}
+.level-splash[data-type="cover"]{background:linear-gradient(180deg,#ffd66b,#f0a51c);color:#5b3a00;box-shadow:0 10px 0 #b9780c,0 18px 40px #1a0e3a88}
+.level-splash[data-type="altili"]{background:linear-gradient(180deg,#5fc79c,#2a8d64);box-shadow:0 10px 0 #1d6a4a,0 18px 40px #1a0e3a88}
+.level-splash[data-type="boss"]{background:linear-gradient(180deg,#f58fae,#c9476f);box-shadow:0 10px 0 #92304f,0 18px 40px #1a0e3a88}
+.level-splash.out{animation:level-splash-out .3s ease forwards}
+.level-splash-icon{font-size:30px;font-weight:900;line-height:1}
+.level-splash-title{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+.level-splash-goal{font-size:20px;font-weight:900;line-height:1.2}
+.level-splash-moves{font-size:13px;font-weight:900;padding:4px 12px;border-radius:99px;background:#ffffff2e}
+@keyframes level-splash-in{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
+@keyframes level-splash-out{to{transform:translate(-50%,-80%) scale(.9);opacity:0}}
+.level-goal.two-left .level-goal-moves{background:#fff1d6}
+.level-goal.two-left .level-goal-moves b{color:#c27a00}
+.level-float.warn{color:#ff8aa5;text-shadow:0 2px 0 #7a1d36,0 0 12px #ff5d7388;font-size:20px}
+.level-intro-tip{margin:-4px 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#ffd34d 16%,transparent);border:1px solid color-mix(in srgb,#ffd34d 45%,transparent);font-weight:700;font-size:13px;line-height:1.4}
+.level-intro-tip::before{content:'💡 '}
+.level-grid{position:relative}
+.level-grid>*:not(.level-path){position:relative;z-index:1}
+.level-path{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.level-path polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.level-path .done{stroke:#f0b21c;stroke-width:6;opacity:.85}
+.level-path .todo{stroke:#9d86c4;stroke-width:4;stroke-dasharray:2 10;opacity:.6}
+@media (prefers-reduced-motion:reduce){.level-splash,.level-splash.out{animation:none}}
+.level-entry.fresh{position:relative}
+.level-entry.fresh::after{content:'Buradan başla';position:absolute;top:-10px;right:14px;padding:4px 10px;border-radius:99px;background:#ffd34d;color:#5b3a00;font:900 12px/1 Nunito,system-ui,sans-serif;box-shadow:0 2px 0 #c98a0d;animation:level-current 1.6s ease-in-out infinite}
+html[lang="en"] .level-entry.fresh::after{content:'Start here'}

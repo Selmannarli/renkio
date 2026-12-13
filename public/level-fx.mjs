@@ -5,7 +5,7 @@ const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 const MAX=260;
 
 export class LevelFx{
- constructor(sound){this.sound=sound;this.parts=[];this.rings=[];this.frame=0;this.canvas=null}
+ constructor(sound,haptic=null){this.sound=sound;this.haptic=haptic;this.parts=[];this.rings=[];this.frame=0;this.canvas=null}
  host(){return [...document.querySelectorAll('dialog[open]')].pop()||document.body}
  ensure(){
   const host=this.host();
@@ -39,14 +39,16 @@ export class LevelFx{
   if(ring)this.rings.push({x,y,r0:6,r1:power*11,t:0,life:26,color:colors[0],width:5});
  }
  // Tahtadaki bir kareden (ekran koordinatı) altın yıldız patlaması.
- burst(x,y,opts={}){if(reduced())return;this.ensure();this.explode(x,y,opts);this.start()}
+ buzz(pattern){try{this.haptic?.(pattern)}catch{}}
+ burst(x,y,opts={}){this.buzz(opts.buzz??12);if(reduced())return;this.ensure();this.explode(x,y,opts);this.start()}
  confetti({count=110,colors=PARTY}={}){if(reduced())return;this.ensure();for(let i=0;i<count;i++)this.add({x:Math.random()*this.w,y:-20-Math.random()*this.h*.35,vx:(Math.random()-.5)*2.4,vy:2+Math.random()*3,g:.06,drag:.99,color:colors[i%colors.length],shape:i%5===0?'star':'rect',size:3+Math.random()*3.5,life:110+Math.random()*60,vr:(Math.random()-.5)*.25});this.start()}
- fireworks(n=4,colors=PARTY){if(reduced())return;this.ensure();for(let i=0;i<n;i++){const x=this.w*(.18+.64*Math.random());this.add({x,y:this.h+10,vx:(Math.random()-.5)*1.2,vy:-(10.5+Math.random()*3.5),g:.2,drag:.995,color:'#fff4c2',shape:'spark',size:2.4,life:200,delay:i*14,trail:true,burst:[colors[i%colors.length],colors[(i+2)%colors.length],'#ffffff']})}this.start()}
+ fireworks(n=4,colors=PARTY){this.buzz([20,60,20,60,30]);if(reduced())return;this.ensure();for(let i=0;i<n;i++){const x=this.w*(.18+.64*Math.random());this.add({x,y:this.h+10,vx:(Math.random()-.5)*1.2,vy:-(10.5+Math.random()*3.5),g:.2,drag:.995,color:'#fff4c2',shape:'spark',size:2.4,life:200,delay:i*14,trail:true,burst:[colors[i%colors.length],colors[(i+2)%colors.length],'#ffffff']})}this.start()}
  // Uçan yazı: "+1 ★", "+5" gibi.
  float(x,y,text,cls=''){if(typeof document==='undefined')return;const n=document.createElement('div');n.className='level-float '+cls;n.textContent=text;n.style.left=x+'px';n.style.top=y+'px';this.host().append(n);setTimeout(()=>n.remove(),1300)}
  // Kısa melodiler (mevcut ses ayarına uyar).
  chime(step=0){const s=this.sound;if(!s?.enabled)return;const base=[659,784,988,1175][Math.min(3,step)];s.tone(base,0,.12,'triangle',.07);s.tone(base*1.5,.06,.16,'sine',.05)}
  fanfare(){const s=this.sound;if(!s?.enabled)return;[[523,0],[659,.1],[784,.2],[1047,.32]].forEach(([f,t])=>{s.tone(f,t,.22,'triangle',.08);s.tone(f*2,t,.12,'sine',.025)})}
+ tick(){const s=this.sound;if(!s?.enabled)return;s.tone(880,0,.05,'square',.03);s.tone(660,.07,.06,'square',.025)}
  sad(){const s=this.sound;if(!s?.enabled)return;s.tone(392,0,.18,'sine',.06);s.tone(330,.16,.28,'sine',.05)}
  boom(){const s=this.sound;if(!s?.enabled)return;s.tone(90,0,.25,'sine',.12);s.tone(180,.01,.12,'triangle',.05)}
  stop(){cancelAnimationFrame(this.frame);this.frame=0;this.parts=[];this.rings=[];this.ctx?.clearRect(0,0,this.canvas.width,this.canvas.height)}
