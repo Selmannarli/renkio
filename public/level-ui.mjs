@@ -1,6 +1,7 @@
 // Seviye modu arayüzü: seviye haritası, seviye girişi, oyun içi hedef çubuğu ve sonuç penceresi.
 import {makeLevel,loadProgress,recordResult,totalStars,levelProgress,CHAPTER_SIZE,chapterOf,bossOf,isBossLevel,needsTuning,saveTuning,tuneLevel,dailyKey,dailyStreak,chapterDone,bossAvatar} from './levels.mjs';
 import {playerAvatar} from './profile-art.mjs';
+import {t} from './i18n.mjs';
 import {COLORS,COLOR_NAMES,SHAPE_NAMES,SHAPE_PATHS} from './ui.mjs';
 import {LevelFx,centerOf} from './level-fx.mjs';
 
@@ -11,6 +12,20 @@ const TYPE_LABEL={score:'Puan hedefi',altili:'Altılı yap',cover:'Yıldızları
 const TYPE_ICON={score:'◎',altili:'6',cover:'★',boss:'♛'};
 // İlk seviyelerde yeni bir şey öğreten kısa ipuçları.
 const TIPS={1:'Taşları aynı renk ya da aynı şekil sırası olacak şekilde diz. Bir sırada aynı taş iki kez olamaz.',2:'Tek hamlede birden fazla taşı aynı sıraya koyabilirsin; uzun sıralar daha çok puan getirir.',3:'2× karesine taş koyarsan o hamlenin puanı ikiye katlanır.',4:'Yıldızlı kareye bir taş koy. Kareye uyan taşı bulmak için önce yanındaki sıralara bak.',6:'Altı taşlık bir sıra tamamlamak "altılı" sayılır ve iki kat puan getirir.',8:'Kayalara taş konamaz. Yolunu onların etrafından çiz.',11:'Kilitli karelere yalnızca kilidin rengi ya da şekli konabilir.',14:'Hamlen kalmadıysa elindeki taşları değiştirmek de bir hamle sayılır.',25:'Patron maçı: aynı sayıda hamlede rakibinden fazla puan topla.'};
+// Yıldızlarla açılan tahta temaları (yalnızca görünüm; cihazda saklanır).
+export const BOARD_THEMES=[{id:'classic',name:'Klasik',stars:0},{id:'ocean',name:'Okyanus',stars:15},{id:'sunset',name:'Gün batımı',stars:40},{id:'forest',name:'Orman',stars:80},{id:'gold',name:'Altın salon',stars:125},{id:'galaxy',name:'Galaksi',stars:200}];
+const THEME_KEY='renkio-board-theme';
+export function applyBoardTheme(id){const t=BOARD_THEMES.find(t=>t.id===id)?id:'classic';try{localStorage.setItem(THEME_KEY,t)}catch{}if(t==='classic')delete document.body.dataset.boardTheme;else document.body.dataset.boardTheme=t;return t}
+const savedTheme=()=>{try{return localStorage.getItem(THEME_KEY)||'classic'}catch{return 'classic'}};
+// Günün seviyesi hatırlatıcısı (yalnızca Android uygulamasında; telefonun kendi alarmıyla, internet gerekmez).
+const REMINDER_KEY='renkio-daily-reminder';
+const nativeReminder=()=>typeof window!=='undefined'&&typeof window.RenkioNative?.dailyReminder==='function';
+const reminderOn=()=>{try{return localStorage.getItem(REMINDER_KEY)==='on'}catch{return false}};
+function syncReminder(progress,enabled=reminderOn()){
+ if(!nativeReminder())return;
+ const streak=dailyStreak(progress);
+ try{window.RenkioNative.dailyReminder(JSON.stringify({enabled,hour:19,doneDay:progress.daily?.last||'',streak,title:t('Günün seviyesi hazır'),body:t('Bugünün masası seni bekliyor. Birkaç hamlede bitir!'),streakTitle:t(`${streak} günlük serin var`),streakBody:t('Serini kaybetme: bugünün seviyesini oyna.')}))}catch{}
+}
 const isDaily=id=>typeof id==='string'&&id.startsWith('daily:');
 export const levelTitle=id=>isDaily(id)?'Günün seviyesi':`Seviye ${id}`;
 // Tablo dışındaki seviyeler arka planda bir kez kalibre edilir.
@@ -47,8 +62,9 @@ export class LevelUI{
   $('levelRetry').onclick=()=>{$('levelResult').close();this.onStart(this.lastLevel)};
   $('levelNext').onclick=()=>{$('levelResult').close();this.openIntro(this.lastLevel+1)};
   $('levelOpenMap').onclick=()=>{$('levelResult').close();this.openMap()};
+  applyBoardTheme(savedTheme());$('levelRewardsOpen').onclick=()=>this.openRewards();$('levelRewardsClose').onclick=()=>$('levelRewards').close();
   $('dailyLevelButton').onclick=()=>this.openIntro('daily:'+dailyKey());$('levelMapDaily').onclick=()=>this.openIntro('daily:'+dailyKey());
-  this.renderHome();pretune('daily:'+dailyKey());pretune(this.progress.unlocked);
+  this.renderHome();syncReminder(this.progress);pretune('daily:'+dailyKey());pretune(this.progress.unlocked);
  }
  renderHome(){
   const p=this.progress,next=p.unlocked;$('levelHomeLevel').textContent=String(next);$('levelHomeStars').textContent=String(totalStars(p));
@@ -77,6 +93,22 @@ export class LevelUI{
   const fresh=p.unlocked>this.seenUnlocked?grid.querySelector('.level-node.current'):null;this.seenUnlocked=Math.max(this.seenUnlocked,p.unlocked);
   if(fresh){fresh.classList.add('just-unlocked');setTimeout(()=>{const c=centerOf(fresh);this.fx.burst(c.x,c.y,{count:30,power:6});this.fx.chime(2)},420)}
  }
+ // Ödüller: yıldız sayısına göre açılan tahta temaları ve bölüm kupaları.
+ openRewards(){
+  const p=loadProgress(),total=totalStars(p),current=savedTheme(),list=$('levelRewardsList');list.replaceChildren();
+  $('levelRewardsStars').textContent=String(total);
+  for(const t of BOARD_THEMES){
+   const open=total>=t.stars,li=el('li','reward-theme'+(open?'':' locked')+(t.id===current?' active':''));li.dataset.theme=t.id;
+   const swatch=el('span','reward-swatch');swatch.dataset.theme=t.id;
+   const info=el('span','reward-info');info.append(el('b','',t.name),el('small','',open?(t.id===current?'Kullanılıyor':'Açık'):`${t.stars} ★ gerekli · ${t.stars-total} kaldı`));
+   const b=el('button','button '+(t.id===current?'':'button-purple'),t.id===current?'✓':open?'Kullan':'🔒');b.disabled=!open||t.id===current;b.onclick=()=>{applyBoardTheme(t.id);this.fx.chime(2);this.openRewards()};
+   li.append(swatch,info,b);list.append(li);
+  }
+  const trophies=$('levelTrophies');trophies.replaceChildren();
+  for(let ch=1;ch<=Math.max(1,chapterOf(p.unlocked));ch++){const done=chapterDone(p,ch),boss=bossOf(ch*CHAPTER_SIZE);const t=el('span','trophy'+(done?' won':''),done?'🏆':'·');t.title=`Bölüm ${ch} · ${boss}`;t.append(el('small','',boss));trophies.append(t)}
+  if(!$('levelRewards').open)$('levelRewards').showModal();
+ }
+ newThemeFor(before,after){return BOARD_THEMES.find(t=>t.stars>before&&t.stars<=after)||null}
  // Haritada düğümleri birleştiren yol: geçilen kısım altın, kalan kısım kesik çizgi.
  drawPath(grid){
   grid.querySelector('.level-path')?.remove();const nodes=[...grid.querySelectorAll('.level-node')];if(nodes.length<2)return;
@@ -166,7 +198,8 @@ export class LevelUI{
  // Oyun bitti: sonucu kaydet ve pencereyi aç.
  showResult(game){
   const L=game.level,res=L.result||{won:false,score:game.players[0].score,stars:0};this.lastLevel=L.n;
-  const before=this.progress.unlocked;this.progress=recordResult(loadProgress(),L.n,res);this.renderHome();
+  const before=this.progress.unlocked,starsBefore=totalStars(loadProgress());this.progress=recordResult(loadProgress(),L.n,res);this.renderHome();
+  const unlockedTheme=this.newThemeFor(starsBefore,totalStars(this.progress));this.showUnlock(unlockedTheme);
   const d=$('levelResult');d.dataset.won=String(res.won);
   $('levelResultTitle').textContent=res.won?(L.type==='boss'?`${L.boss} yenildi!`:'Seviye geçildi!'):'Bu sefer olmadı';
   $('levelResultSub').textContent=res.won?levelTitle(L.n):this.nearMiss(game)||(L.type==='boss'?`${L.boss} kazandı · tekrar dene`:'Tekrar denemek bedava');
@@ -176,10 +209,19 @@ export class LevelUI{
   const unlockedNow=this.progress.unlocked>before;
   const streak=dailyStreak(this.progress);
   $('levelResultNote').textContent=isDaily(L.n)?(res.won?(streak>1?`${streak} gündür seri!`:'Yarın yeni seviye seni bekliyor'):''):res.won&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)} tamamlandı!`:unlockedNow?`Seviye ${L.n+1} açıldı`:'';
+  const offer=$('levelReminderOffer'),canOffer=res.won&&isDaily(L.n)&&nativeReminder()&&!reminderOn();offer.classList.toggle('hidden',!canOffer);
+  offer.onclick=()=>{try{localStorage.setItem(REMINDER_KEY,'on')}catch{}syncReminder(this.progress,true);offer.textContent=t('Tamam, her akşam 19:00’da hatırlatacağım');offer.disabled=true};offer.disabled=false;offer.textContent=t('Her akşam hatırlat');
+  syncReminder(this.progress);
   $('levelNext').classList.toggle('hidden',!res.won||isDaily(L.n));
   const nextLabel=$('levelNext').querySelector('.level-next-label')||$('levelNext');nextLabel.textContent=res.won&&!isDaily(L.n)&&isBossLevel(L.n)?`Bölüm ${chapterOf(L.n)+1}`:'Sonraki';if(res.won&&!isDaily(L.n))pretune(L.n+1);$('levelRetry').classList.toggle('primary',!res.won);$('levelNext').classList.toggle('primary',res.won);
   if(!d.open)d.showModal();
   this.playResult(res,L);
+ }
+ showUnlock(theme){
+  const box=$('levelResultUnlock');box.classList.toggle('hidden',!theme);if(!theme)return;
+  box.querySelector('.unlock-name').textContent=theme.name;box.querySelector('.reward-swatch').dataset.theme=theme.id;
+  box.querySelector('button').onclick=()=>{applyBoardTheme(theme.id);box.querySelector('button').textContent='✓';box.querySelector('button').disabled=true;this.fx.chime(3)};
+  box.querySelector('button').disabled=false;box.querySelector('button').textContent='Kullan';
  }
  playResult(res,L){
   const d=$('levelResult'),title=$('levelResultTitle'),score=$('levelResultScore');clearTimeout(this.resultTimer);cancelAnimationFrame(this.countFrame);
