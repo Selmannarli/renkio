@@ -371,3 +371,12 @@ body.is-offline .home-online{margin-top:18px;opacity:.55}
 body[data-theme=day] .level-daily-board{background:#7740b50f;border-color:#7740b522}
 
 .home-group-title{gap:9px}
+/* Dokunma hedefleri: görünüm aynı, dokunulabilir alan en az ~40 px */
+body:is([data-view=home],[data-view=hub]) .header-actions :is(#soundButton,#settingsButton),body:is([data-view=home],[data-view=hub]) .help-trigger,#homePortraitEdit,#accountButton{position:relative}
+body:is([data-view=home],[data-view=hub]) .header-actions :is(#soundButton,#settingsButton)::after,body:is([data-view=home],[data-view=hub]) .help-trigger::after,#homePortraitEdit::after,#accountButton::after{content:'';position:absolute;inset:-6px}
+#homePortraitEdit::after{inset:-10px}
+/* Son hamle bandı akışı itmesin: üst çubuğun ortasında, sıra etiketinin yerinde kısa süre görünür; dokunuşlar alttaki düğmelere geçer */
+#game.game-screen{position:relative}
+#game>.last-move-slot{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;max-width:calc(100% - 128px);pointer-events:none;margin:0!important}
+#game>.last-move-slot .last-move{box-shadow:0 6px 18px #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-view=game][data-layout=roomy]:has(.last-move-slot>.last-move:not(.hidden)) .app-header .header-actions{top:env(safe-area-inset-top)}
