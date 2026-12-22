@@ -369,3 +369,5 @@ body.is-offline .home-online{margin-top:18px;opacity:.55}
 .level-daily-board .rank{font-weight:900;opacity:.7}.level-daily-board .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .level-daily-me{margin:6px 0 0;font-size:12px;opacity:.75}.level-daily-me:empty{display:none}
 body[data-theme=day] .level-daily-board{background:#7740b50f;border-color:#7740b522}
+
+.home-group-title{gap:9px}
