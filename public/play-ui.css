@@ -380,3 +380,15 @@ body:is([data-view=home],[data-view=hub]) .header-actions :is(#soundButton,#sett
 #game>.last-move-slot{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;max-width:calc(100% - 128px);pointer-events:none;margin:0!important}
 #game>.last-move-slot .last-move{box-shadow:0 6px 18px #0004;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body[data-view=game][data-layout=roomy]:has(.last-move-slot>.last-move:not(.hidden)) .app-header .header-actions{top:env(safe-area-inset-top)}
+/* Ana sayfa: mini oyun kartları */
+.mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini-card{position:relative;display:grid;justify-items:start;gap:2px;padding:12px 12px 12px;min-height:132px;border:0;border-radius:20px;text-align:left;cursor:pointer;color:#fff;font:inherit;background:linear-gradient(150deg,color-mix(in srgb,var(--mini) 92%,#fff) 0%,var(--mini) 45%,color-mix(in srgb,var(--mini) 70%,#2a1040) 100%);box-shadow:0 5px 0 color-mix(in srgb,var(--mini) 60%,#1d0a30),0 10px 22px #2a104033;overflow:hidden}
+.mini-card:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--mini) 60%,#1d0a30)}
+.mini-card b{font-size:20px;font-weight:900;margin-top:auto;text-shadow:0 2px 0 #0003}
+.mini-card small{font-size:12.5px;font-weight:700;opacity:.92}
+.mini-art{display:grid;grid-template-columns:repeat(3,22px);gap:4px;margin-bottom:8px}
+.mini-art i{width:22px;height:22px;border-radius:6px;background:#fff;box-shadow:inset 0 -2px 0 #0002;position:relative}
+.mini-art i::after{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--c)}
+.mini-art i.gap{background:#ffffff40;box-shadow:inset 0 0 0 2px #fff8}.mini-art i.gap::after{display:none}
+.mini-best{position:absolute;top:10px;right:10px;font-style:normal;font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:10px;background:#00000030}
+.mini-best:empty{display:none}

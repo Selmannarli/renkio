@@ -1,3 +1,4 @@
+import {MiniGames} from './minigames.mjs';
 import {GoogleFlow} from './google-flow.mjs';
 import {OptimisticQueue,walletProjection,hintDraft,projectAction,projectFriends} from './optimistic-ui.mjs';
 import {ChatOutbox,hintAllowed} from './chat-outbox.mjs';
@@ -108,7 +109,13 @@ function syncLevelProgress(daily=null){
 }
 addEventListener('online',()=>syncLevelProgress());
 function updateOffline(){const off=navigator.onLine===false;try{paintReward()}catch{}document.body.classList.toggle('is-offline',off);$('offlineBanner').classList.toggle('hidden',!off)}
-$('offlineMiko').onclick=()=>$('practice').click();$('homeMiko').onclick=()=>$('practice').click();try{const v=window.RenkioNative?.appVersion?.();$('appVersionNote').textContent=v?`Renkio · ${t('sürüm')} ${v}`:'Renkio'}catch{}addEventListener('online',updateOffline);addEventListener('offline',updateOffline);updateOffline();
+$('offlineMiko').onclick=()=>$('practice').click();$('homeMiko').onclick=()=>$('practice').click();
+// Mini oyunlar (Patlat, Eşle): ayrı tam ekran sahne; çevrim içi oyuna ve karakterlere dokunmaz
+const miniGames=new MiniGames({sound,haptic:p=>{if(preferences.haptics&&navigator.vibrate)navigator.vibrate(p)},onClose:paintMiniBest});
+function paintMiniBest(){document.querySelectorAll('[data-best]').forEach(n=>{let b=0;try{b=JSON.parse(localStorage.getItem('renkio-mg-'+n.dataset.best)||'{}').best||0}catch{}const lv=n.dataset.best==='esle'?(()=>{try{return JSON.parse(localStorage.getItem('renkio-mg-esle')||'{}').level||0}catch{return 0}})():0;n.textContent=lv>1?`${t('Seviye')} ${lv}`:b?`${t('En iyi')} ${b}`:t('Yeni');})}
+document.querySelectorAll('[data-mini]').forEach(b=>b.onclick=()=>{sound.unlock?.();miniGames.open(b.dataset.mini)});
+paintMiniBest();
+addEventListener('popstate',()=>{if(miniGames.isOpen)miniGames.close()});try{const v=window.RenkioNative?.appVersion?.();$('appVersionNote').textContent=v?`Renkio · ${t('sürüm')} ${v}`:'Renkio'}catch{}addEventListener('online',updateOffline);addEventListener('offline',updateOffline);updateOffline();
 document.addEventListener('click',e=>{if(navigator.onLine!==false)return;const b=e.target.closest?.('#findMatch,#create,#join');if(!b)return;e.preventDefault();e.stopImmediatePropagation();toast('İnternet yok. Çevrimdışı Seviyeler\'i oynayabilirsin.');const card=$('levelsButton');card.classList.remove('nudge');void card.offsetWidth;card.classList.add('nudge')},true);
 const LEVEL_HINTS=2;
 function paintLevelHints(){const n=game?.level?Math.max(0,LEVEL_HINTS-(game.level.hintsUsed||0)):null;$('useJoker').dataset.hints=n==null?'':String(n)}
