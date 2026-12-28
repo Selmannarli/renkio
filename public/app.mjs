@@ -486,7 +486,7 @@ function paintReward(){
   const grand=day===7,received=ready&&(day<streakDay||day===streakDay&&!available);
   const today=available&&day===streakDay;
   const state=received?'received':today?'today':'waiting';
-  const dayLabel=english?'Day '+day:day+'. Gün';
+  const dayLabel=english?'Day '+day:day+'. Gün',dayShort=String(day);
   const value=wallet.rewardAmounts?.[day-1]??(grand?50:10);
   const title=grand?(english?'Grand Prize':'Büyük Ödül'):dayLabel;
   const dayStatus=received?(english?'Claimed':'Toplandı'):today?(english?'Today':'Bugün'):(english?'Upcoming':'Bekliyor');
@@ -497,7 +497,7 @@ function paintReward(){
   coin.setAttribute('aria-hidden','true');
   coin.innerHTML=icon(grand?'gift':'diamond');
   if(received){const check=node('span','reward-check');check.innerHTML=icon('check');coin.append(check)}
-  slot.append(node('span','reward-day-meta',today?dayStatus:''),coin,node('b','reward-day-label',dayLabel),node('small','reward-day-value',String(value)));
+  slot.append(node('span','reward-day-meta',today?dayStatus:''),coin,node('b','reward-day-label',dayShort),node('small','reward-day-value',String(value)));
   if(grand)slot.append(node('span','reward-grand-label',title));
   host.append(slot);
  }

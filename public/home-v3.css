@@ -1,0 +1,274 @@
+/* Home v3 — rebuilt from scratch. One lavender hero with the real tile art, one yellow Play,
+   ivory tile buttons for playing with people, quiet rows for everything else.
+   Every rule is scoped to `html body #home.hx` and loaded last, so the older layers can't leak in. */
+
+html body #home.hx{
+ --hx-bg:#1c1030;--hx-bg2:#2a1748;--hx-surface:#2b1a47;--hx-surface2:#352158;--hx-line:#ffffff14;
+ --hx-ink:#fff;--hx-muted:#c7b6e6;--hx-faint:#9d8bc0;
+ --hx-ivory:#fbf5ea;--hx-ivory-edge:#d9c9ae;--hx-ivory-ink:#2a1946;
+ --hx-sun:#ffc531;--hx-sun-edge:#d98e00;--hx-sun-ink:#3a2200;
+ --hx-lav:#d8ccfa;--hx-lav-ink:#2a1946;
+ display:flex!important;flex-direction:column!important;gap:22px!important;
+ width:100%!important;max-width:520px!important;margin:0 auto!important;
+ padding:6px 16px 120px!important;box-sizing:border-box!important;
+ background:none!important;border:0!important;box-shadow:none!important;
+ color:var(--hx-ink)!important;font-family:Nunito,ui-rounded,system-ui,sans-serif!important;
+}
+html body[data-theme=day] #home.hx{
+ --hx-bg:#efe9fb;--hx-surface:#ffffff;--hx-surface2:#f4effc;--hx-line:#2a194614;
+ --hx-ink:#2a1946;--hx-muted:#5f4f78;--hx-faint:#8a7aa3;
+}
+html body:is([data-view=home]){background:radial-gradient(120% 60% at 50% -10%,#3a1f63 0%,#1c1030 60%) fixed!important}
+html body[data-theme=day]:is([data-view=home]){background:radial-gradient(120% 60% at 50% -10%,#ffffff 0%,#efe9fb 60%) fixed!important}
+html body[data-view=home] .ambient{display:none!important}
+html body #home.hx.hidden{display:none!important}
+html body #home.hx .hidden.hidden,html body #home.hx #openGamesSection.hidden,html body #home.hx #matchArchive.hidden{display:none!important}
+html body #home.hx .hx-legacy{display:none!important}
+html body #home.hx *{box-sizing:border-box}
+html body #home.hx button{font-family:inherit!important;-webkit-tap-highlight-color:transparent;cursor:pointer}
+html body #home.hx :focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+html body[data-theme=day] #home.hx :focus-visible{outline-color:#5b2fd0!important}
+
+/* ---------- section titles ---------- */
+html body #home.hx .hx-section{display:flex!important;flex-direction:column!important;gap:12px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html body #home.hx .hx-title,html body #home.hx .hx-section .section-heading h2,html body #home.hx .open-games-heading h2,html body #home.hx #rewardTitle{
+ margin:0!important;padding:0 2px!important;font-size:19px!important;line-height:1.2!important;font-weight:900!important;letter-spacing:-.01em!important;text-transform:none!important;color:var(--hx-ink)!important;display:flex!important;align-items:center!important;gap:8px!important;background:none!important}
+html body #home.hx .hx-title::before,html body #home.hx .hx-title::after{content:none!important}
+
+/* ---------- identity strip ---------- */
+html body #home.hx .hx-me{margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;border-radius:0!important}
+html body #home.hx .hx-me::before,html body #home.hx .hx-me::after{content:none!important}
+html body #home.hx .hx-id{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;position:relative!important}
+html body #home.hx .hx-id .home-character{position:relative!important;flex:0 0 52px!important;width:52px!important;height:52px!important;margin:0!important;padding:0!important}
+html body #home.hx #homePortrait{width:52px!important;height:52px!important;border-radius:50%!important;padding:0!important;margin:0!important;overflow:hidden!important;background:var(--hx-surface2)!important;border:2px solid #ffffff2e!important;box-shadow:none!important;display:grid!important;place-items:center!important}
+html body[data-theme=day] #home.hx #homePortrait{border-color:#2a194622!important}
+html body #home.hx #homePortrait>*{width:100%!important;height:100%!important;max-width:none!important;margin:0!important;transform:none!important}
+html body #home.hx #homePortrait img{object-fit:cover!important}
+html body #home.hx #homePortraitEdit{position:absolute!important;right:-4px!important;bottom:-4px!important;left:auto!important;top:auto!important;width:24px!important;height:24px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;background:var(--hx-ivory)!important;color:var(--hx-ivory-ink)!important;border:2px solid var(--hx-bg)!important;display:grid!important;place-items:center!important;box-shadow:none!important}
+html body #home.hx #homePortraitEdit svg{width:13px!important;height:13px!important}
+html body #home.hx .hx-id .profile-title{flex:1 1 auto!important;min-width:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:4px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html body #home.hx #name{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;margin:0!important;padding:2px 0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--hx-ink)!important;font:900 18px/1.2 Nunito,ui-rounded,system-ui,sans-serif!important;text-overflow:ellipsis!important;text-align:left!important}
+html body #home.hx #name::placeholder{color:var(--hx-faint)!important;opacity:1!important;font-weight:800!important}
+html body #home.hx #editName{grid-column:2!important;grid-row:1!important;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--hx-faint)!important;display:grid!important;place-items:center!important}
+html body #home.hx #editName svg{width:16px!important;height:16px!important}
+html body #home.hx #homePlayerId{grid-column:1/-1!important;grid-row:2!important;margin:0!important;color:var(--hx-faint)!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important}
+html body #home.hx #homePlayerId:empty{display:none!important}
+html body #home.hx .hx-id-links{display:flex!important;gap:8px!important;margin:0!important;padding:0!important;flex:0 0 auto!important;position:static!important}
+html body #home.hx .hx-id-links button{width:44px!important;height:44px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:14px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;box-shadow:none!important;color:var(--hx-ink)!important;display:grid!important;place-items:center!important;font-size:0!important;line-height:0!important;overflow:hidden!important}
+html body #home.hx .hx-id-links button>*:not(svg){display:none!important}
+html body #home.hx .hx-id-links button svg{width:21px!important;height:21px!important;margin:0!important}
+html body #home.hx .hx-me .my-table-heading{display:flex!important;justify-content:space-between!important;align-items:center!important;margin:6px 0 0!important;padding:0!important}
+html body #home.hx .hx-me .my-table-heading.hidden{display:none!important}
+html body #home.hx #homeTableTitle{margin:0!important;font-size:19px!important;font-weight:900!important;color:var(--hx-ink)!important}
+html body #home.hx #homeTableOpen{min-height:40px!important;padding:0 16px!important;border-radius:999px!important;background:var(--hx-sun)!important;color:var(--hx-sun-ink)!important;border:0!important;box-shadow:0 3px 0 var(--hx-sun-edge)!important;font-weight:900!important;font-size:14px!important}
+
+/* ---------- resume ---------- */
+html body #home.hx .hx-resume{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;min-height:52px!important;margin:0!important;padding:0 18px!important;border-radius:18px!important;background:var(--hx-sun)!important;color:var(--hx-sun-ink)!important;border:0!important;box-shadow:0 4px 0 var(--hx-sun-edge)!important;font-size:16px!important;font-weight:900!important}
+html body #home.hx .hx-resume.hidden{display:none!important}
+
+/* ---------- hero ---------- */
+html body #home.hx .hx-hero{position:relative!important;display:block!important;margin:0!important;padding:0!important;min-height:0!important;border-radius:30px!important;overflow:hidden!important;isolation:isolate!important;
+ background:radial-gradient(90% 120% at 85% 20%,#e6dcff 0%,#d6cafa 45%,#bfaef3 100%)!important;border:0!important;
+ box-shadow:0 6px 0 #9c86e0,0 18px 40px #0a031a66!important;color:var(--hx-lav-ink)!important}
+html body[data-theme=day] #home.hx .hx-hero{box-shadow:0 6px 0 #b6a3ee,0 16px 30px #5a3fa025!important}
+html body #home.hx .hx-hero::before,html body #home.hx .hx-hero::after{content:none!important}
+html body #home.hx .hx-hero-art{position:absolute!important;z-index:-1!important;right:-30%!important;top:-4%!important;width:100%!important;height:auto!important;max-width:none!important;pointer-events:none!important;
+ -webkit-mask-image:radial-gradient(70% 70% at 58% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(70% 70% at 58% 50%,#000 55%,transparent 100%)}
+html body #home.hx #levelsButton.hx-level{all:unset!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:1fr!important;justify-items:start!important;align-content:start!important;width:100%!important;min-height:0!important;padding:22px 20px 18px!important;cursor:pointer!important;color:var(--hx-lav-ink)!important;font-family:inherit!important;position:relative!important;-webkit-tap-highlight-color:transparent!important}
+html body #home.hx #levelsButton.hx-level::before{content:none!important}
+html body #home.hx #levelsButton.hx-level::after{content:none!important}
+html body #home.hx #levelsButton:focus-visible{outline:3px solid #2a1946!important;outline-offset:-6px!important;border-radius:30px!important}
+html body #home.hx .hx-level-label{font-size:17px!important;font-weight:900!important;line-height:1!important;color:#5a3f93!important;margin:0!important}
+html body #home.hx .hx-level-num{display:block!important;font-size:84px!important;line-height:.92!important;font-weight:900!important;letter-spacing:-.04em!important;color:#2a1946!important;margin:2px 0 6px -3px!important;font-variant-numeric:tabular-nums!important;text-shadow:0 3px 0 #ffffff80!important;background:none!important;width:auto!important;height:auto!important;padding:0!important;border:0!important;box-shadow:none!important}
+html body #home.hx .hx-level-stars{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:5px 11px 5px 8px!important;border-radius:999px!important;background:#ffffffa6!important;font-size:14px!important;font-weight:800!important;color:#3d2a63!important;line-height:1!important}
+html body #home.hx .hx-star{color:#f0a400!important;font-size:16px!important}
+html body #home.hx #levelHomeStars{font-weight:900!important;color:#2a1946!important}
+html body #home.hx .hx-play{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;justify-self:stretch!important;margin-top:22px!important;height:60px!important;border-radius:20px!important;background:linear-gradient(#ffd451,#ffc12b)!important;color:var(--hx-sun-ink)!important;font-size:22px!important;font-weight:900!important;letter-spacing:.01em!important;box-shadow:0 5px 0 var(--hx-sun-edge),0 10px 18px #a0700033,inset 0 2px 0 #fff6!important;transition:transform .08s ease,box-shadow .08s ease!important}
+html body #home.hx .hx-play svg{width:22px!important;height:22px!important;fill:currentColor!important;stroke-width:0!important}
+html body #home.hx #levelsButton:active .hx-play{transform:translateY(4px)!important;box-shadow:0 1px 0 var(--hx-sun-edge),0 4px 10px #a0700033,inset 0 2px 0 #fff6!important}
+html body #home.hx #levelsButton.fresh .hx-level-stars{display:none!important}
+html body #home.hx .hx-fresh{display:none!important}
+html body #home.hx #levelsButton.fresh .hx-fresh{display:inline-flex!important;padding:6px 12px!important;border-radius:999px!important;background:#2a1946!important;color:#fff!important;font-size:13px!important;font-weight:800!important;line-height:1!important}
+html body #home.hx #levelsButton.nudge{animation:hx-nudge .5s ease!important}
+@keyframes hx-nudge{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+html body #home.hx .hx-hero .tutorial-home-entry{all:unset!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:100%!important;padding:0 0 16px!important;margin-top:-6px!important;color:#4a3478!important;font:800 14px/1 Nunito,ui-rounded,system-ui,sans-serif!important;cursor:pointer!important;position:relative!important}
+html body #home.hx .hx-hero .tutorial-home-entry svg{width:16px!important;height:16px!important}
+
+/* ---------- play with people: ivory tiles ---------- */
+html body #home.hx .hx-duo{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important;padding:0!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile{all:unset!important;box-sizing:border-box!important;position:relative!important;display:grid!important;grid-template-rows:auto auto auto!important;justify-items:start!important;align-content:start!important;gap:2px!important;min-height:132px!important;padding:16px 14px 14px!important;border-radius:22px!important;cursor:pointer!important;
+ background:linear-gradient(#fffdf8,var(--hx-ivory))!important;color:var(--hx-ivory-ink)!important;box-shadow:0 5px 0 var(--hx-ivory-edge),0 10px 20px #0a031a40,inset 0 1px 0 #fff!important;transition:transform .08s ease,box-shadow .08s ease!important;font-family:inherit!important;-webkit-tap-highlight-color:transparent!important}
+html body[data-theme=day] #home.hx .hx-duo :is(#findMatch,#create).hx-tile{box-shadow:0 5px 0 #d9ccec,0 8px 18px #5a3fa01f,inset 0 1px 0 #fff!important;background:#fff!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile:active{transform:translateY(4px)!important;box-shadow:0 1px 0 var(--hx-ivory-edge),0 4px 10px #0a031a40!important}
+html body #home.hx .hx-duo .hx-tile:disabled{opacity:.55!important;cursor:default!important}
+html body #home.hx .hx-duo .hx-tile::before,html body #home.hx .hx-duo .hx-tile::after{content:none!important}
+html body #home.hx .hx-duo .hx-tile>svg.icon{display:none!important}
+html body #home.hx .hx-duo .hx-tile .hx-glyph{width:40px!important;height:40px!important;margin:0 0 12px!important;filter:drop-shadow(0 2px 0 #0002)!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>span{font-size:18px!important;line-height:1.15!important;font-weight:900!important;color:var(--hx-ivory-ink)!important;margin:0!important;padding:0!important;background:none!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>small{display:block!important;visibility:visible!important;font-size:13px!important;line-height:1.3!important;font-weight:700!important;color:#6d5b8b!important;margin:0!important;opacity:1!important}
+html body #home.hx #create.hx-tile>svg.icon+span{font-size:18px!important}
+/* when JS rewrites #create (busy state) it drops the glyph: keep it a tidy tile */
+html body #home.hx #create.hx-tile:not(:has(.hx-glyph))>svg.icon{display:block!important;width:34px!important;height:34px!important;margin:3px 0 15px!important;color:#e33d2e!important}
+html body #home.hx #create.hx-tile>i{display:none!important}
+
+html body #home.hx .hx-join{display:flex!important;gap:8px!important;align-items:stretch!important;margin:0!important;padding:6px!important;border-radius:18px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;box-shadow:none!important;width:100%!important}
+html body #home.hx .hx-join::before,html body #home.hx .hx-join::after{content:none!important}
+html body #home.hx #code{flex:1 1 auto!important;min-width:0!important;width:auto!important;height:46px!important;min-height:0!important;margin:0!important;padding:0 14px!important;border-radius:13px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--hx-ink)!important;font:900 17px/1 Nunito,ui-rounded,system-ui,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase!important;text-align:left!important}
+html body #home.hx #code::placeholder{letter-spacing:0!important;text-transform:none!important;color:var(--hx-faint)!important;font-weight:800!important;opacity:1!important}
+html body #home.hx #join{flex:0 0 auto!important;width:auto!important;min-width:92px!important;height:46px!important;min-height:0!important;margin:0!important;padding:0 18px!important;border-radius:13px!important;border:0!important;background:#7b4fe0!important;color:#fff!important;box-shadow:0 3px 0 #4f2ca8!important;font-size:16px!important;font-weight:900!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body #home.hx #join svg{display:none!important}
+html body #home.hx #join:disabled{opacity:.6!important}
+
+html body #home.hx #offlineBanner{display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:12px 12px 12px 14px!important;border-radius:16px!important;background:#ff6b5a1f!important;border:1px solid #ff6b5a55!important;color:var(--hx-ink)!important;box-shadow:none!important}
+html body #home.hx #offlineBanner.hidden{display:none!important}
+html body #home.hx #offlineBanner b{display:block!important;font-size:15px!important}
+html body #home.hx #offlineBanner small{display:block!important;font-size:13px!important;color:var(--hx-muted)!important}
+html body #home.hx #offlineMiko{margin-left:auto!important;min-height:40px!important;padding:0 14px!important;border-radius:12px!important;background:var(--hx-ivory)!important;color:var(--hx-ivory-ink)!important;border:0!important;font-weight:900!important}
+
+/* ---------- quiet rows ---------- */
+html body #home.hx .hx-rows{display:flex!important;flex-direction:column!important;gap:10px!important}
+html body #home.hx .hx-row{all:unset!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:74px!important;padding:12px 14px 12px 12px!important;border-radius:20px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;color:var(--hx-ink)!important;cursor:pointer!important;font-family:inherit!important;position:relative!important;-webkit-tap-highlight-color:transparent!important;transition:background .12s ease!important}
+html body[data-theme=day] #home.hx .hx-row{box-shadow:0 2px 0 #2a19460d!important}
+html body #home.hx .hx-row:active{background:var(--hx-surface2)!important}
+html body #home.hx .hx-row::before,html body #home.hx .hx-row::after{content:none!important}
+html body #home.hx .hx-row-icon{flex:0 0 50px!important;width:50px!important;height:50px!important;border-radius:16px!important;display:grid!important;place-items:center!important;margin:0!important}
+html body #home.hx .hx-row-icon svg{width:26px!important;height:26px!important;stroke-width:2.2!important}
+html body #home.hx .hx-sun{background:#ffc531!important;color:#6b3d00!important;box-shadow:inset 0 -3px 0 #0000001f!important}
+html body #home.hx .hx-bot{background:#2fcf8f!important;color:#06341f!important;box-shadow:inset 0 -3px 0 #0000001f!important}
+html body #home.hx .hx-row-copy{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;gap:2px!important;text-align:left!important}
+html body #home.hx .hx-row-copy b{font-size:17px!important;line-height:1.2!important;font-weight:900!important;color:var(--hx-ink)!important}
+html body #home.hx .hx-row-copy small{font-size:13px!important;line-height:1.3!important;font-weight:700!important;color:var(--hx-muted)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body #home.hx .hx-chev{flex:0 0 auto!important;color:var(--hx-faint)!important;display:grid!important}
+html body #home.hx .hx-chev svg{width:20px!important;height:20px!important}
+html body #home.hx #dailyLevelButton.hx-row .daily-state{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;flex:0 0 auto!important;margin:0!important;display:flex!important;align-items:center!important;position:static!important}
+html body #home.hx #dailyLevelButton.hx-row .daily-state>span:not(.level-stars){border:0!important;outline:0!important;display:inline-flex!important;align-items:center!important;height:36px!important;padding:0 16px!important;border-radius:999px!important;background:var(--hx-sun)!important;color:var(--hx-sun-ink)!important;font-size:14px!important;font-weight:900!important;box-shadow:0 3px 0 var(--hx-sun-edge)!important}
+html body #home.hx #dailyLevelButton .daily-state .level-stars{display:flex!important;gap:2px!important;font-size:16px!important}
+html body #home.hx #dailyLevelButton .daily-streak{flex:0 0 auto!important;position:static!important;margin:0!important;padding:4px 9px!important;border-radius:999px!important;background:#ff7a3d!important;color:#fff!important;font-size:12px!important;font-weight:900!important}
+html body #home.hx #dailyLevelButton .daily-streak::before{content:"🔥 "}
+html body #home.hx #dailyLevelButton .daily-streak.hidden{display:none!important}
+
+/* ---------- mini games ---------- */
+html body #home.hx .mini-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important}
+html body #home.hx .mini-card{all:unset!important;box-sizing:border-box!important;position:relative!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-height:158px!important;padding:14px!important;border-radius:22px!important;overflow:hidden!important;cursor:pointer!important;color:#fff!important;font-family:inherit!important;
+ background:radial-gradient(120% 90% at 100% 0%,#ffffff33,transparent 60%),var(--mini)!important;box-shadow:0 5px 0 color-mix(in srgb,var(--mini) 62%,#000),0 10px 20px #0a031a40!important;transition:transform .08s ease,box-shadow .08s ease!important;-webkit-tap-highlight-color:transparent!important}
+html body #home.hx .mini-card:active{transform:translateY(4px)!important;box-shadow:0 1px 0 color-mix(in srgb,var(--mini) 62%,#000)!important}
+html body #home.hx .mini-card::before,html body #home.hx .mini-card::after{content:none!important}
+html body #home.hx .mini-art{display:grid!important;grid-template-columns:repeat(3,24px)!important;gap:4px!important;margin:0 0 auto!important;padding:0!important;transform:rotate(-6deg)!important;transform-origin:left top!important}
+html body #home.hx .mini-art i{display:block!important;width:24px!important;height:24px!important;border-radius:7px!important;background:#fff!important;box-shadow:0 2px 0 #0003!important;position:relative!important}
+html body #home.hx .mini-art i::after{content:""!important;position:absolute!important;inset:6px!important;border-radius:50%!important;background:var(--c)!important}
+html body #home.hx .mini-art i.gap{background:#ffffff40!important;box-shadow:inset 0 0 0 2px #ffffff80!important}
+html body #home.hx .mini-art i.gap::after{content:none!important}
+html body #home.hx .mini-card b{margin:14px 0 0!important;font-size:21px!important;line-height:1.1!important;font-weight:900!important;color:#fff!important;text-shadow:0 2px 0 #0002!important}
+html body #home.hx .mini-card small{margin:3px 0 0!important;font-size:13px!important;line-height:1.25!important;font-weight:700!important;color:#ffffffe6!important}
+html body #home.hx .mini-best{position:absolute!important;top:12px!important;right:12px!important;padding:4px 9px!important;border-radius:999px!important;background:#00000033!important;color:#fff!important;font-size:12px!important;font-style:normal!important;font-weight:900!important}
+html body #home.hx .mini-best:empty{display:none!important}
+
+/* ---------- daily reward: one compact strip ---------- */
+html body #home.hx .hx-reward{padding:16px!important;border-radius:24px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;gap:14px!important;overflow:visible!important;min-height:0!important}
+html body #home.hx .hx-reward::before,html body #home.hx .hx-reward::after{content:none!important}
+html body #home.hx .hx-reward .reward-header{display:block!important;margin:0!important;padding:0!important;min-height:0!important;background:none!important;border:0!important}
+html body #home.hx .hx-reward .reward-copy{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0!important;padding:0!important;width:100%!important}
+html body #home.hx .hx-reward #rewardTitle{padding:0!important}
+html body #home.hx .hx-reward .reward-wallet{display:inline-flex!important;align-items:center!important;gap:5px!important;margin:0!important;padding:6px 12px 6px 9px!important;border-radius:999px!important;background:#00000026!important;border:0!important;color:var(--hx-ink)!important;box-shadow:none!important}
+html body[data-theme=day] #home.hx .hx-reward .reward-wallet{background:#2a19460d!important}
+html body #home.hx .hx-reward .reward-wallet svg{width:17px!important;height:17px!important;color:#4fc3ff!important}
+html body #home.hx .hx-reward #jokerBalance{font-size:16px!important;font-weight:900!important}
+html body #home.hx .hx-reward .reward-wallet small{font-size:13px!important;font-weight:700!important;color:var(--hx-muted)!important}
+html body #home.hx .hx-reward .reward-days{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:6px!important;margin:0!important;padding:0!important;list-style:none!important;border:0!important;background:none!important}
+html body #home.hx .hx-reward .reward-day{all:unset!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;padding:8px 0 7px!important;border-radius:14px!important;background:var(--hx-surface2)!important;position:relative!important;min-width:0!important}
+html body #home.hx .hx-reward .reward-day[data-reward-state=today]{background:var(--hx-sun)!important;color:var(--hx-sun-ink)!important;box-shadow:0 3px 0 var(--hx-sun-edge)!important}
+html body #home.hx .hx-reward .reward-day[data-reward-state=received]{opacity:.55!important}
+html body #home.hx .hx-reward .reward-day.grand{background:linear-gradient(#b98cff,#7b4fe0)!important;color:#fff!important}
+html body #home.hx .hx-reward .reward-day-meta{display:none!important}
+html body #home.hx .hx-reward .reward-coin{all:unset!important;position:relative!important;display:grid!important;place-items:center!important;width:24px!important;height:24px!important;color:#4fc3ff!important}
+html body #home.hx .hx-reward .reward-day.grand .reward-coin,html body #home.hx .hx-reward .reward-day[data-reward-state=today] .reward-coin{color:currentColor!important}
+html body #home.hx .hx-reward .reward-coin svg{width:20px!important;height:20px!important}
+html body #home.hx .hx-reward .reward-check{position:absolute!important;right:-6px!important;bottom:-4px!important;width:14px!important;height:14px!important;border-radius:50%!important;background:#2fcf8f!important;color:#fff!important;display:grid!important;place-items:center!important}
+html body #home.hx .hx-reward .reward-check svg{width:10px!important;height:10px!important;stroke-width:3!important}
+html body #home.hx .hx-reward .reward-day-label{font-size:12px!important;font-weight:800!important;line-height:1!important;color:inherit!important;opacity:.85!important;white-space:nowrap!important}
+html body #home.hx .hx-reward .reward-day-value{font-size:13px!important;font-weight:900!important;line-height:1!important;color:inherit!important}
+html body #home.hx .hx-reward #claimReward{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;height:52px!important;min-height:0!important;margin:0!important;padding:0 16px!important;border-radius:16px!important;border:0!important;background:var(--hx-sun)!important;color:var(--hx-sun-ink)!important;box-shadow:0 4px 0 var(--hx-sun-edge)!important;font-size:17px!important;font-weight:900!important;opacity:1!important}
+html body #home.hx .hx-reward #claimReward:disabled{background:var(--hx-surface2)!important;color:var(--hx-muted)!important;box-shadow:none!important}
+html body #home.hx .hx-reward #claimReward svg{width:20px!important;height:20px!important}
+html body #home.hx .hx-reward #rewardStatus{margin:-6px 0 0!important;text-align:center!important;font-size:13px!important;color:var(--hx-muted)!important}
+html body #home.hx .hx-reward #rewardStatus:empty{display:none!important}
+html body #home.hx .hx-reward .reward-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0!important;padding:0!important}
+html body #home.hx .hx-reward .reward-shop{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:44px!important;height:auto!important;margin:0!important;padding:8px 10px!important;border-radius:14px!important;background:transparent!important;border:1px solid var(--hx-line)!important;box-shadow:none!important;color:var(--hx-ink)!important;font-size:14px!important;font-weight:800!important;line-height:1.2!important;text-align:center!important;white-space:normal!important}
+html body #home.hx .hx-reward .reward-shop svg{width:18px!important;height:18px!important;flex:0 0 auto!important}
+
+/* ---------- open games / archive ---------- */
+html body #home.hx .open-games-heading,html body #home.hx .match-archive .section-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0!important;padding:0!important}
+html body #home.hx #refreshGames{width:40px!important;height:40px!important;border-radius:12px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;color:var(--hx-ink)!important}
+html body #home.hx #openGamesList{display:flex!important;flex-direction:column!important;gap:10px!important}
+html body #home.hx .open-game-card{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:68px!important;margin:0!important;padding:10px 12px!important;border-radius:18px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;color:var(--hx-ink)!important;box-shadow:none!important;text-align:left!important}
+html body #home.hx .match-archive h2 svg{width:20px!important;height:20px!important}
+html body #home.hx #allHistory{color:var(--hx-muted)!important;font-weight:800!important;background:none!important;border:0!important}
+
+/* ---------- top bar + bottom nav on home ---------- */
+html body[data-view=home] .app-header{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-view=home] .app-header .header-actions :is(.icon-button,.soft-button){background:#ffffff12!important;border:1px solid #ffffff1a!important;box-shadow:none!important}
+html body[data-view=home][data-theme=day] .app-header .header-actions :is(.icon-button,.soft-button){background:#fff!important;border-color:#2a194614!important}
+html body[data-view=home] .app-header .help-trigger{display:none!important}
+
+@media (min-width:600px){
+ html body #home.hx{max-width:560px!important}
+ html body #home.hx .hx-hero-art{right:-10%!important;width:80%!important}
+}
+@media (max-width:350px){
+ html body #home.hx{padding-left:12px!important;padding-right:12px!important;gap:18px!important}
+ html body #home.hx .hx-level-num{font-size:68px!important}
+ html body #home.hx .hx-duo .hx-tile{min-height:120px!important;padding:14px 12px 12px!important}
+ html body #home.hx .hx-reward .reward-day-label{font-size:10px!important}
+}
+@media (prefers-reduced-motion:reduce){
+ html body #home.hx *{transition:none!important;animation:none!important}
+}
+html body #home.hx .hx-reward .reward-grand-label{display:none!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>:is(span,small,svg){position:static!important;inset:auto!important;transform:none!important;float:none!important;width:auto!important;max-width:100%!important;text-align:left!important;white-space:normal!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>svg.hx-glyph{width:40px!important;height:40px!important}
+html body #home.hx .hx-reward .reward-day-label{display:none!important}
+html body #home.hx .hx-reward .reward-day{padding:10px 0 9px!important;gap:5px!important}
+html body #home.hx .hx-reward .reward-day-value{font-size:14px!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile{grid-template-columns:1fr!important;grid-template-areas:none!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>*{grid-area:auto!important;grid-column:1!important;grid-row:auto!important;justify-self:start!important}
+html body #home.hx #onlinePanel{display:flex!important;flex-direction:column!important;gap:12px!important;margin:0!important;padding:0!important}
+html body #home.hx #onlinePanel.hidden{display:none!important}
+html body #home.hx>*{order:0!important}
+
+/* ---------- hub tabs share the same family ---------- */
+html body[data-view=hub]{background:radial-gradient(120% 60% at 50% -10%,#3a1f63 0%,#1c1030 60%) fixed!important}
+html body[data-view=hub][data-theme=day]{background:radial-gradient(120% 60% at 50% -10%,#fff 0%,#efe9fb 60%) fixed!important}
+html body[data-view=hub] .ambient{display:none!important}
+html body[data-view=hub] .app-header{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html body[data-view=hub] .app-header .help-trigger{display:none!important}
+html body:is([data-view=home],[data-view=hub]) .app-header .header-actions :is(.icon-button,.soft-button){background:#ffffff12!important;border:1px solid #ffffff1a!important;box-shadow:none!important}
+html body:is([data-view=home],[data-view=hub])[data-theme=day] .app-header .header-actions :is(.icon-button,.soft-button){background:#fff!important;border-color:#2a194614!important}
+html body #hubPages .hub-page{--hx-surface:#2b1a47;--hx-surface2:#352158;--hx-line:#ffffff14;--hx-ink:#fff;--hx-muted:#c7b6e6;
+ max-width:520px!important;margin:0 auto!important;padding:6px 16px 120px!important;box-sizing:border-box!important;color:var(--hx-ink)!important;font-family:Nunito,ui-rounded,system-ui,sans-serif!important}
+html body[data-theme=day] #hubPages .hub-page{--hx-surface:#fff;--hx-surface2:#f4effc;--hx-line:#2a194614;--hx-ink:#2a1946;--hx-muted:#5f4f78}
+html body #hubPages .hub-page.hidden{display:none!important}
+html body #hubPages .page-heading{display:block!important;margin:4px 2px 18px!important;padding:0!important;background:none!important;border:0!important;text-align:left!important}
+html body #hubPages .page-heading>span[data-icon]{display:none!important}
+html body #hubPages .page-heading h1{margin:0!important;font-size:28px!important;line-height:1.1!important;font-weight:900!important;letter-spacing:-.02em!important;color:var(--hx-ink)!important}
+html body #hubPages .page-heading p{margin:4px 0 0!important;font-size:14px!important;font-weight:700!important;color:var(--hx-muted)!important}
+html body #hubPages .menu-link{display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;min-height:66px!important;margin:0 0 10px!important;padding:10px 14px 10px 10px!important;border-radius:20px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;box-shadow:none!important;color:var(--hx-ink)!important;font-size:17px!important;font-weight:900!important;text-decoration:none!important;box-sizing:border-box!important;text-align:left!important}
+html body #hubPages .menu-link>svg:first-child{flex:0 0 44px!important;width:44px!important;height:44px!important;padding:10px!important;box-sizing:border-box!important;border-radius:14px!important;background:var(--tile,#7b4fe0)!important;color:#fff!important;stroke-width:2.2!important;box-shadow:inset 0 -3px 0 #0000001f!important;margin:0!important}
+html body #hubPages .menu-link>span[data-icon]{margin-left:auto!important;color:var(--hx-muted)!important;display:grid!important}
+html body #hubPages .menu-link>span[data-icon] svg{width:20px!important;height:20px!important}
+html body #hubPages #morePractice{--tile:#2fcf8f}
+html body #hubPages #openShop{--tile:#2f9bff}
+html body #hubPages #moreRewards{--tile:#ff8a3d}
+html body #hubPages #moreAccount{--tile:#a35cff}
+html body #hubPages #moreRules{--tile:#ffb020}
+html body #hubPages #moreSettings{--tile:#7d86a8}
+html body #hubPages a.menu-link{--tile:#e0507a}
+html body #hubPages .period-tabs{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:4px!important;margin:0 0 16px!important;padding:4px!important;border-radius:16px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;box-shadow:none!important}
+html body #hubPages .period-tabs button{min-height:40px!important;border-radius:12px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--hx-muted)!important;font-size:14px!important;font-weight:800!important}
+html body #hubPages .period-tabs button[aria-pressed=true]{background:#ffc531!important;color:#3a2200!important;box-shadow:0 3px 0 #d98e00!important}
+html body #hubPages :is(.leaders-list,#conversationList)>:is(p,.empty,.empty-state,[class*=empty],[class*=error]){margin:0!important;padding:22px 18px!important;border-radius:20px!important;background:var(--hx-surface)!important;border:1px solid var(--hx-line)!important;color:var(--hx-muted)!important;font-size:15px!important;font-weight:700!important;text-align:center!important}
+html body #hubPages .experiment-note{display:block!important;margin:14px 0 0!important;text-align:center!important;color:var(--hx-muted)!important;font-size:12px!important}
+html body:is([data-view=home],[data-view=hub]) .bottom-nav{background:#170c28f2!important;border-top:1px solid #ffffff12!important;box-shadow:0 -8px 24px #0000003d!important}
+html body:is([data-view=home],[data-view=hub])[data-theme=day] .bottom-nav{background:#fffffff2!important;border-top-color:#2a194614!important;box-shadow:0 -6px 20px #5a3fa014!important}
+html body #hubPages{padding-left:16px!important;padding-right:16px!important;box-sizing:border-box!important}
+html body #hubPages .hub-page{padding-left:0!important;padding-right:0!important}
+html:has(body:is([data-view=home],[data-view=hub])){scroll-padding-top:12px;scroll-padding-bottom:112px}
