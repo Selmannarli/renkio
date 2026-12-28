@@ -1,12 +1,13 @@
 // Mini oyunlar: tam ekran bir sahne açar, oyun modülünü yükler, kapanınca temizler.
-// Oyunlar: Patlat (blok bulmaca) ve Eşle (kaydır-eşleştir). Karakterlere, sohbete ve çevrim içi oyuna dokunmaz.
+// Oyunlar: Patlat (blok bulmaca), Eşle (kaydır-eşleştir) ve Diz (düşen bloklar). Karakterlere, sohbete ve çevrim içi oyuna dokunmaz.
 import {COLORS,SHAPE_PATHS,COLOR_NAMES,SHAPE_NAMES} from './ui.mjs';
 import {LevelFx} from './level-fx.mjs';
 import {t} from './i18n.mjs';
 
 export const GAMES=[
  {id:'patlat',title:'Patlat',blurb:'Satırı doldur, patlat',accent:'#ff8a3d',load:()=>import('./mg-patlat.mjs')},
- {id:'esle',title:'Eşle',blurb:'Kaydır, üçle, zincirle',accent:'#2bb7a3',load:()=>import('./mg-esle.mjs')}
+ {id:'esle',title:'Eşle',blurb:'Kaydır, üçle, zincirle',accent:'#2bb7a3',load:()=>import('./mg-esle.mjs')},
+ {id:'diz',title:'Diz',blurb:'Düşen taşları diz',accent:'#4f7dff',load:()=>import('./mg-diz.mjs')}
 ];
 
 // Ortak taş çizimi: oyunun asıl taşlarıyla aynı renk ve şekiller

@@ -1,6 +1,7 @@
 // Eşle: komşu iki taşı yer değiştir, aynı türden 3+ taş patlasın, üstten yenileri dökülsün.
 // 4'lü çizgi taşı, L/T bomba, 5'li Altılı taşı yapar. Hamle sınırlı, hedefli seviyeler.
 import {tileFace} from './minigames.mjs';
+import {COLORS} from './ui.mjs';
 import {t} from './i18n.mjs';
 
 const W=7,H=8;
@@ -72,10 +73,10 @@ export function mount(api){
  function swapCells(x1,y1,x2,y2){const a=grid[y1][x1];grid[y1][x1]=grid[y2][x2];grid[y2][x2]=a}
 
  // Patlayacak hücreleri topla; özel taşların etkisini zincirle ekle
- function expand(set){
+ function expand(set,trig=[]){
   const q=[...set];
   while(q.length){const key=q.pop(),[x,y]=key.split(',').map(Number),c=grid[y]?.[x];if(!c||!c.sp)continue;
-   const add=(a,b)=>{if(a<0||b<0||a>=W||b>=H)return;const k=a+','+b;if(!set.has(k)){set.add(k);q.push(k)}};
+   const add=(a,b)=>{if(a<0||b<0||a>=W||b>=H)return;const k=a+','+b;if(!set.has(k)){set.add(k);q.push(k)}};trig.push({sp:c.sp,x,y,k:c.k});
    if(c.sp==='row')for(let i=0;i<W;i++)add(i,y);
    if(c.sp==='col')for(let i=0;i<H;i++)add(x,i);
    if(c.sp==='bomb')for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)add(x+a,y+b);
@@ -83,21 +84,44 @@ export function mount(api){
   }
   return set;
  }
- async function blast(set,created=[]){
+ const tileColor=k=>COLORS[KIND[k]?.c??0];
+ const cellCenter=(x,y)=>{const r=boardEl.getBoundingClientRect();return{x:r.left+6+(x+.5)*cell,y:r.top+6+(y+.5)*cell}};
+ async function blast(set,created=[],trig=[]){
   cascade++;const keep=new Set(created.map(c=>c.x+','+c.y));let n=0;
-  for(const key of set){if(keep.has(key))continue;const [x,y]=key.split(',').map(Number),c=grid[y][x];if(!c)continue;
-   n++;collected[c.k]=(collected[c.k]||0)+1;const e=el(c);e.classList.add('pop');
-   if(c.sp){const p=center(e);api.fx.explode(p.x,p.y,{count:22,power:6})}
-   setTimeout(()=>e.remove(),260);grid[y][x]=null}
-  for(const c of created){const old=grid[c.y][c.x];grid[c.y][c.x]=make(old?.k??c.k,c.sp);if(old)el(old).remove();paint(grid[c.y][c.x],c.x,c.y);el(grid[c.y][c.x]).classList.add('born')}
+  const cells=[];for(const key of set){if(keep.has(key))continue;const [x,y]=key.split(',').map(Number),c=grid[y][x];if(c)cells.push({x,y,c})}
+  if(!cells.length&&!created.length)return;
+  const cx=cells.reduce((a,o)=>a+o.x,0)/(cells.length||1),cy=cells.reduce((a,o)=>a+o.y,0)/(cells.length||1);
+  // özel taş tetiklemeleri: ışın / bomba / gökkuşağı
+  let delay=0;
+  for(const tr of trig){const p=cellCenter(tr.x,tr.y),r=boardEl.getBoundingClientRect();
+   if(tr.sp==='row'){api.fx.beam({left:r.left,top:p.y-cell/2,width:r.width,height:cell},{dir:'h',color:'#ff9a4d',life:20});api.fx.sfx.zap();delay=Math.max(delay,90)}
+   if(tr.sp==='col'){api.fx.beam({left:p.x-cell/2,top:r.top,width:cell,height:r.height},{dir:'v',color:'#4fe0c8',life:20});api.fx.sfx.zap();delay=Math.max(delay,90)}
+   if(tr.sp==='bomb'){api.fx.blast(p.x,p.y,{color:'#ff4fa3',power:.75,shakeEl:boardEl});delay=Math.max(delay,110)}
+   if(tr.sp==='altili'){for(const o of cells)if(o.c.k===tr.k){const q=cellCenter(o.x,o.y);api.fx.bolt(p.x,p.y,q.x,q.y,{color:tileColor(tr.k),life:22})}api.fx.sfx.rainbow();api.fx.glow(p.x,p.y,{color:'#ffe27a',size:cell*2.2,life:24});delay=Math.max(delay,260)}
+  }
+  cells.forEach(o=>el(o.c).classList.add('charge'));api.fx.go();
+  if(delay)await sleep(delay);else await sleep(90);
+  const size=cell-4;
+  cells.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
+  cells.forEach((o,i)=>{n++;collected[o.c.k]=(collected[o.c.k]||0)+1;const e=el(o.c),p=cellCenter(o.x,o.y);grid[o.y][o.x]=null;
+   setTimeout(()=>{if(!alive)return;e.remove();api.fx.shatter(p.x,p.y,{size,color:tileColor(o.c.k),power:.85+.1*Math.min(4,cascade),dust:i%4===0})},i*14)});
+  api.fx.sfx.shatter(Math.min(5,Math.ceil(n/3)));api.fx.sfx.combo(Math.min(11,cascade+(n>4?1:0)));
+  for(const c of created){const old=grid[c.y][c.x];grid[c.y][c.x]=make(old?.k??c.k,c.sp);if(old)el(old).remove();paint(grid[c.y][c.x],c.x,c.y);el(grid[c.y][c.x]).classList.add('born');
+   const p=cellCenter(c.x,c.y);api.fx.ring(p.x,p.y,{r1:cell*1.4,color:c.sp==='altili'?'#ffe27a':c.sp==='bomb'?'#ff4fa3':'#ffffff',width:5,life:22});api.fx.glow(p.x,p.y,{color:'#ffffff',size:cell*1.2,life:16});api.fx.sfx.sparkle(c.sp==='altili'?6:3,c.sp==='altili'?2093:1568)}
   const gain=n*10*cascade+created.length*50;score+=gain;
-  if(n){const p=center(boardEl);if(cascade>1)api.fx.float(p.x,p.y-cell*2,`${t('Zincir')} ×${cascade}`,'level-float-big');api.fx.chime(Math.min(3,cascade-1));api.haptic(cascade>2?[20,30,40]:15)}
-  hud();await sleep(250);await drop();
+  if(n){const p=cellCenter(cx,cy);api.fx.text(p.x,p.y,'+'+gain,{size:n>5?36:28,color:cascade>1?'#ffe27a':'#fff'});
+   if(n>=6)api.fx.shake(boardEl,2+Math.min(6,n/3),240);
+   if(cascade===2)api.fx.text(cellCenter(W/2-.5,H/2).x,cellCenter(0,1).y,`${t('Zincir')} ×2`,{size:26,color:'#7fd3ff',rise:30});
+   if(cascade===3)api.fx.banner(t('Harika!'),{tone:'blue',ms:950});
+   if(cascade===4)api.fx.banner(t('Süper!'),{tone:'green',ms:950});
+   if(cascade>=5)api.fx.banner(t('Muhteşem!'),{tone:'rainbow',ms:1000});
+   api.haptic(cascade>2?[20,30,40]:15)}
+  hud();await sleep(180+Math.min(cells.length,20)*10);await drop();
  }
  async function drop(){
   for(let x=0;x<W;x++){let w=H-1;for(let y=H-1;y>=0;y--)if(grid[y][x]){if(w!==y){grid[w][x]=grid[y][x];grid[y][x]=null;paint(grid[w][x],x,w)}w--}
    for(let y=w,i=1;y>=0;y--,i++){grid[y][x]=make(randKind());paint(grid[y][x],x,y,[x,-i])}}
-  await sleep(300);
+  setTimeout(()=>api.fx.sfx.land(1.4),200);await sleep(300);
  }
  async function resolve(swapA,swapB){
   for(;;){
@@ -113,23 +137,23 @@ export function mount(api){
     else if(cross)created.push({x:at[0],y:at[1],k,sp:'bomb'});
     else if(r.cells.length===4)created.push({x:at[0],y:at[1],k,sp:r.dir==='h'?'col':'row'});
    }
-   await blast(expand(set),created);swapA=swapB=null;
+   const trig=[];const all=expand(set,trig);await blast(all,created,trig);swapA=swapB=null;
   }
  }
  async function trySwap(x1,y1,x2,y2){
   if(busy||moves<=0)return;busy=true;sel=null;boardEl.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
-  const a=grid[y1][x1],b=grid[y2][x2];swapCells(x1,y1,x2,y2);paint(a,x2,y2);paint(b,x1,y1);api.tone(500,0,.04);await sleep(170);
+  const a=grid[y1][x1],b=grid[y2][x2];swapCells(x1,y1,x2,y2);paint(a,x2,y2);paint(b,x1,y1);api.fx.sfx.swap();await sleep(170);
   cascade=0;
   if(a.sp==='altili'||b.sp==='altili'){
    moves--;const other=a.sp==='altili'?b:a,set=new Set();
    if(a.sp==='altili'&&b.sp==='altili')for(let y=0;y<H;y++)for(let x=0;x<W;x++)set.add(x+','+y);
    else{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(grid[y][x].k===other.k)set.add(x+','+y);set.add((a.sp==='altili'?x2:x1)+','+(a.sp==='altili'?y2:y1))}
-   const p=center(boardEl);api.fx.float(p.x,p.y-40,t('Altılı!'),'level-float-big');api.fx.confetti({count:60});api.fx.boom();
-   await blast(expand(set));await resolve();
+   api.fx.banner(t('Altılı!'),{tone:'rainbow'});api.fx.flash({color:'#ffe27a',a:.25,life:14});api.fx.confetti({count:50});api.fx.shake(boardEl,6,320);
+   const trig=[{sp:'altili',x:a.sp==='altili'?x2:x1,y:a.sp==='altili'?y2:y1,k:other.k}];const all=expand(set,trig);await blast(all,[],trig);await resolve();
   }else if(runs().length){moves--;await resolve([x2,y2],[x1,y1])}
-  else{swapCells(x1,y1,x2,y2);paint(a,x1,y1);paint(b,x2,y2);api.haptic(10);await sleep(170)}
+  else{swapCells(x1,y1,x2,y2);paint(a,x1,y1);paint(b,x2,y2);api.haptic(10);api.fx.sfx.invalid();[a,b].forEach(c=>{const e=el(c);e.classList.remove('nope');void e.offsetWidth;e.classList.add('nope')});await sleep(220)}
   hud();
-  if(!hasMove()){const p=center(boardEl);api.fx.float(p.x,p.y,t('Karıştırılıyor'),'level-float-big');await sleep(500);shuffle()}
+  if(!hasMove()){api.fx.banner(t('Karıştırılıyor'),{tone:'blue',ms:900});api.fx.sfx.whoosh();await sleep(500);shuffle()}
   busy=false;check();
  }
  function shuffle(){const all=grid.flat();do{for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]]}for(let y=0;y<H;y++)for(let x=0;x<W;x++)grid[y][x]=all[y*W+x]}while(runs().length||!hasMove());drawAll()}
@@ -142,9 +166,9 @@ export function mount(api){
  function finish(won){
   if(!alive)return;busy=true;const pr=progress(),stars=L.stars.filter(s=>score>=s).length;
   if(won){pr.stars[L.n]=Math.max(pr.stars[L.n]||0,stars);pr.level=Math.max(pr.level,L.n+1)}pr.best=Math.max(pr.best,score);api.save(pr);api.setBest(pr.best);
-  if(won){api.fx.fanfare();api.fx.confetti({count:110});
+  if(won){api.fx.sfx.win();api.fx.confetti({count:110});setTimeout(()=>{if(!alive)return;[...document.querySelectorAll('#mgDialog .mg-stars i.on')].forEach((s,i)=>setTimeout(()=>{const r=s.getBoundingClientRect();api.fx.explode(r.left+r.width/2,r.top+r.height/2,{count:18,power:5});api.fx.sfx.star(i)},i*260))},350);
    api.dialog(`<h2>${t('Seviye')} ${L.n} ${t('tamam!')}</h2><div class="mg-stars">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}"></i>`).join('')}</div><div class="mg-big">${score}</div>`,[{label:t('Sonraki seviye'),primary:true,run:()=>start(L.n+1)},{label:t('Tekrar'),run:()=>start(L.n)}]);
-  }else{api.fx.sad();
+  }else{api.fx.sfx.lose();
    const why=score<L.target?`${t('Hedef')}: ${L.target}`:t('Görevler tamamlanmadı');
    api.dialog(`<h2>${t('Hamleler bitti')}</h2><p>${why}</p><div class="mg-big">${score}</div>`,[{label:t('Tekrar dene'),primary:true,run:()=>start(L.n)},{label:t('Çık'),run:api.exit}]);
   }

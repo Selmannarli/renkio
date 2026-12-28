@@ -272,3 +272,21 @@ html body:is([data-view=home],[data-view=hub])[data-theme=day] .bottom-nav{backg
 html body #hubPages{padding-left:16px!important;padding-right:16px!important;box-sizing:border-box!important}
 html body #hubPages .hub-page{padding-left:0!important;padding-right:0!important}
 html:has(body:is([data-view=home],[data-view=hub])){scroll-padding-top:12px;scroll-padding-bottom:112px}
+
+/* ---------- designer art (v3.1) ---------- */
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile{min-height:150px!important;padding:10px 12px 14px!important;overflow:hidden!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile>img.hx-art{display:block!important;position:static!important;justify-self:center!important;width:100%!important;height:84px!important;max-width:none!important;object-fit:contain!important;margin:0 0 8px!important;filter:drop-shadow(0 6px 8px #2a194626)!important;transition:transform .18s cubic-bezier(.3,1.6,.5,1)!important}
+html body #home.hx .hx-duo :is(#findMatch,#create).hx-tile:active>img.hx-art{transform:scale(1.06) rotate(-2deg)!important}
+html body #home.hx #create.hx-tile:not(:has(.hx-art))>svg.icon{display:block!important;width:34px!important;height:34px!important;margin:25px 0 33px!important;color:#e33d2e!important}
+html body #home.hx .hx-row-icon{overflow:visible!important}
+html body #home.hx .hx-row-icon img{width:56px!important;height:56px!important;object-fit:contain!important;transform:translateY(-3px)!important;filter:drop-shadow(0 4px 4px #0003)!important}
+html body #home.hx .hx-sun{background:radial-gradient(circle at 50% 40%,#fff1c2,#ffcf4d)!important}
+html body #home.hx .hx-bot{background:radial-gradient(circle at 50% 40%,#efe8ff,#b9a3f5)!important}
+html body #home.hx .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+html body #home.hx .mini-card{min-height:168px!important;padding:10px 10px 12px!important;align-items:flex-start!important}
+html body #home.hx .mini-card .mini-img{display:block!important;width:100%!important;height:78px!important;object-fit:contain!important;margin:4px 0 auto!important;filter:drop-shadow(0 6px 6px #0000004d)!important;transition:transform .18s cubic-bezier(.3,1.6,.5,1)!important}
+html body #home.hx .mini-card:active .mini-img{transform:scale(1.08) rotate(3deg)!important}
+html body #home.hx .mini-card b{margin:8px 0 0!important;font-size:18px!important}
+html body #home.hx .mini-card small{font-size:12px!important;line-height:1.2!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+html body #home.hx .mini-best{top:8px!important;right:8px!important;font-size:11px!important;padding:3px 7px!important}
+@media (max-width:350px){html body #home.hx .mini-card small{display:none!important}}

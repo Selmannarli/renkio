@@ -1,6 +1,7 @@
 // Patlat: 8×8 tahtaya taş parçalarını sürükle; dolan satır/sütun patlar.
 // Satırın hepsi aynı renk ya da aynı şekilse "Altılı ×3".
 import {tileFace} from './minigames.mjs';
+import {COLORS} from './ui.mjs';
 import {t} from './i18n.mjs';
 
 const N=8;
@@ -62,36 +63,50 @@ export function mount(api){
   const w=Math.max(...p.cells.map(c=>c[0]))+1,h=Math.max(...p.cells.map(c=>c[1]))+1;
   const g=document.createElement('div');g.className='pt-drag';g.style.gridTemplateColumns=`repeat(${w},${size}px)`;g.style.gridTemplateRows=`repeat(${h},${size}px)`;
   g.innerHTML=p.cells.map(([x,y],k)=>`<div class="mg-tile" style="grid-column:${x+1};grid-row:${y+1}">${tileFace(p.tiles[k])}</div>`).join('');
-  document.body.append(g);el.classList.add('lifted');drag={i:+el.dataset.i,p,el,g,size,w,h,at:null};move(e);api.tone(520,0,.04);
+  document.body.append(g);el.classList.add('lifted');drag={i:+el.dataset.i,p,el,g,size,w,h,at:null};move(e);api.fx.sfx.lift();api.haptic(6);
  }
  function move(e){
   if(!drag)return;const {g,size,w,h}=drag,gap=3,pw=w*size+(w-1)*gap,ph=h*size+(h-1)*gap;
   const left=e.clientX-pw/2,top=e.clientY-ph-64;g.style.transform=`translate(${left}px,${top}px)`;
   const r=boardEl.getBoundingClientRect(),pad=parseFloat(getComputedStyle(boardEl).paddingLeft)||7,step=(r.width-pad*2)/N;
   const x0=Math.round((left+size/2-r.left-pad)/step-.5),y0=Math.round((top+size/2-r.top-pad)/step-.5);
-  const at=fits(drag.p,x0,y0)?[x0,y0]:null;if(String(at)!==String(drag.at)){drag.at=at;preview()}
+  const at=fits(drag.p,x0,y0)?[x0,y0]:null;if(String(at)!==String(drag.at)){drag.at=at;preview();if(at)api.fx.sfx.tick(.9+.02*(x0+y0))}
  }
  function up(){
   if(!drag)return;const d=drag;drag=null;d.g.remove();d.el.classList.remove('lifted');
-  if(!d.at){clearPreview();return}place(d.p,...d.at);
+  if(!d.at){clearPreview();d.el.classList.remove('back');void d.el.offsetWidth;d.el.classList.add('back');api.fx.sfx.invalid();return}place(d.p,...d.at);
  }
  function place(p,x0,y0){
   const {b,rows,cols}=after(p,x0,y0);S.board=b;p.used=true;S.score+=p.cells.length;render();
-  p.cells.forEach(([dx,dy])=>cellAt(x0+dx,y0+dy).firstElementChild?.classList.add('in'));api.tone(330,0,.06);api.haptic(8);
-  const lines=[...rows.map(y=>({tiles:b[y],cells:[...Array(N).keys()].map(x=>[x,y])})),...cols.map(x=>({tiles:b.map(r=>r[x]),cells:[...Array(N).keys()].map(y=>[x,y])}))];
+  const placed=p.cells.map(([dx,dy])=>cellAt(x0+dx,y0+dy));placed.forEach((c,i)=>{const t=c.firstElementChild;if(t){t.style.setProperty('--d',i*18+'ms');t.classList.add('in')}});
+  const pc=placed.map(center),mx=pc.reduce((a,q)=>a+q.x,0)/pc.length,my=pc.reduce((a,q)=>a+q.y,0)/pc.length;
+  api.fx.sfx.land(1+.05*p.cells.length);api.haptic(10);api.fx.smoke(mx,my+10,{count:4,size:8,color:'#cdb8f5'});api.fx.go();api.fx.shake(boardEl,2,140);
+  const lines=[...rows.map(y=>({dir:'h',tiles:b[y],cells:[...Array(N).keys()].map(x=>[x,y])})),...cols.map(x=>({dir:'v',tiles:b.map(r=>r[x]),cells:[...Array(N).keys()].map(y=>[x,y])}))];
   if(lines.length){
    S.combo++;let gain=0,big='';for(const L of lines){const bo=bonus(L.tiles);gain+=N*10*bo.mult;if(bo.label)big=bo.label}
    gain=Math.round(gain*lines.length*(1+.5*(S.combo-1)));S.score+=gain;
-   const kill=new Set();lines.forEach(L=>L.cells.forEach(([x,y])=>kill.add(y*N+x)));
-   kill.forEach(k=>boardEl.children[k].firstElementChild?.classList.add('boom'));
-   const mid=center(cellAt(...lines[0].cells[N>>1]));api.fx.explode(mid.x,mid.y,{count:big?40:24,power:big?8:6});api.fx.float(mid.x,mid.y-20,'+'+gain);
-   if(big){const c=center(boardEl);api.fx.float(c.x,c.y-30,big,'level-float-big');api.fx.confetti({count:70})}
-   else if(lines.length>1){const c=center(boardEl);api.fx.float(c.x,c.y-30,lines.length+' '+t('satır!'),'level-float-big')}
-   comboEl.textContent=S.combo>1?`${t('Kombo')} ×${S.combo}`:'';comboEl.classList.toggle('on',S.combo>1);
-   api.fx.chime(Math.min(3,lines.length-1+(big?1:0)));api.haptic(big?[30,40,60]:25);
-   setTimeout(()=>{if(!alive)return;kill.forEach(k=>{S.board[Math.floor(k/N)][k%N]=null});settle()},430);
+   const kill=new Map();lines.forEach(L=>L.cells.forEach(([x,y])=>kill.set(y*N+x,[x,y])));
+   const order=[...kill.values()].map(([x,y])=>{const c=cellAt(x,y),q=center(c);return{x,y,c,q,d:Math.hypot(q.x-mx,q.y-my)}}).sort((a,b)=>a.d-b.d);
+   // 1) şarj: taşlar parlar, satır boyunca ışın, çatlak sesi
+   order.forEach(o=>o.c.firstElementChild?.classList.add('charge'));
+   lines.forEach(L=>{const a=cellAt(...L.cells[0]).getBoundingClientRect(),z=cellAt(...L.cells[N-1]).getBoundingClientRect();api.fx.beam({left:a.left,top:a.top,width:z.right-a.left,height:z.bottom-a.top},{dir:L.dir,color:big?'#b388ff':'#ffe27a'})});
+   api.fx.sfx.crack();api.fx.go();
+   const size=order[0].c.getBoundingClientRect().width;
+   setTimeout(()=>{if(!alive)return;
+    order.forEach((o,i)=>setTimeout(()=>{if(!alive)return;const q=S.board[o.y][o.x];api.fx.crack(o.q.x,o.q.y,size*.9,{life:8});o.c.firstElementChild?.classList.add('gone');
+     api.fx.shatter(o.q.x,o.q.y,{size:size*.9,color:q?COLORS[q.c]:'#ffd34d',power:1+.15*lines.length,dust:i%3===0});if(i%4===0)api.fx.sfx.pop(1+i*.04)},i*16));
+    api.fx.sfx.shatter(lines.length+S.combo);api.fx.sfx.combo(Math.min(11,S.combo+lines.length-1));
+    const mid=center(cellAt(...lines[0].cells[N>>1]));api.fx.text(mid.x,mid.y,'+'+gain,{size:big?40:32,color:big?'#ffe27a':'#fff'});
+    api.fx.shake(boardEl,3+lines.length*2.5+(big?4:0),260+lines.length*60);api.haptic(big?[30,40,60]:lines.length>1?[20,30,30]:22);
+    if(big){const c=center(boardEl);api.fx.banner(big,{tone:'rainbow'});api.fx.sfx.rainbow();api.fx.flash({color:'#b388ff',a:.25,life:14});api.fx.blast(c.x,c.y,{color:'#b388ff',power:.8});api.fx.confetti({count:60})}
+    else if(lines.length>1){api.fx.banner(lines.length===2?t('Çift!'):lines.length===3?t('Üçlü!'):t('Muhteşem!'),{tone:lines.length>2?'rainbow':'gold'})}
+    else if(S.combo>1)api.fx.banner(`${t('Kombo')} ×${S.combo}`,{tone:'blue',ms:900});
+    comboEl.textContent=S.combo>1?`${t('Kombo')} ×${S.combo}`:'';comboEl.classList.toggle('on',S.combo>1);
+   },130);
+   setTimeout(()=>{if(!alive)return;kill.forEach(([x,y])=>{S.board[y][x]=null});settle()},130+order.length*16+220);
   }else{S.combo=0;comboEl.classList.remove('on');settle()}
   api.setScore(S.score);
+  if(S.best>0&&!S.recordShown&&S.score>S.best){S.recordShown=true;setTimeout(()=>{if(!alive)return;api.fx.banner(t('Yeni rekor!'),{tone:'green',ms:1000});api.fx.sfx.sparkle(6,1760)},600)}
  }
  function settle(){
   if(S.pieces.every(p=>p.used))deal(false);
@@ -99,9 +114,13 @@ export function mount(api){
   if(!S.pieces.some(p=>!p.used&&anyFit(p)))setTimeout(over,500);
  }
  function over(){
-  if(!alive)return;const rec=S.score>=S.best&&S.score>0;api.fx.sad();
+  if(!alive)return;const rec=S.score>=S.best&&S.score>0;
+  [...boardEl.querySelectorAll('.mg-tile')].forEach(n=>{const i=[...boardEl.children].indexOf(n.parentElement),y=Math.floor(i/N);n.style.setProperty('--dd',(N-1-y)*70+'ms');n.classList.add('dead')});api.fx.sfx.lose();api.fx.shake(boardEl,4,300);
+  setTimeout(()=>{if(!alive)return;over2(rec)},900);
+ }
+ function over2(rec){
   api.dialog(`<h2>${t('Yer kalmadı')}</h2><p>${t('Skorun')}</p><div class="mg-big">${S.score}</div><p>${rec?t('Yeni rekor!'):t('En iyi')+': '+S.best}</p>`,[{label:t('Yeniden oyna'),primary:true,run:newGame},{label:t('Çık'),run:api.exit}]);
-  if(rec)api.fx.fireworks(3);
+  if(rec){api.fx.fireworks(3);api.fx.sfx.win()}
  }
  function showHand(){
   const p=trayEl.querySelector('.pt-piece[data-i="0"]');if(!p)return;const a=p.getBoundingClientRect(),tg=cellAt(3,N-1).getBoundingClientRect();
