@@ -7,23 +7,27 @@ import {t} from './i18n.mjs';
 const N=8;
 const POLY=[[[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[1,1]],[[1,0],[0,1],[1,1]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],[[1,0],[1,1],[1,2],[0,2]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]]];
 const rnd=n=>Math.floor(Math.random()*n);
+const spHTML=q=>q?.sp==='bomb'?'<span class="pt-bomb"></span>':q?.sp==='star'?'<span class="pt-star"></span>':'';
+const tileCls=q=>'mg-tile'+(q?.sp?' pt-sp pt-sp-'+q.sp:'');
 const center=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
 
 export function mount(api){
  const root=document.createElement('div');root.className='pt-root';
- root.innerHTML=`<div class="pt-combo" id="ptCombo"></div><div class="pt-board" id="ptBoard" aria-label="${t('Oyun tahtası')}"></div><div class="pt-tray" id="ptTray"></div><p class="mg-hint">${t('Satır ya da sütunu doldur, patlasın. Hepsi aynı renk ya da aynı şekilse Altılı ×3!')}</p>`;
+ root.innerHTML=`<div class="pt-combo" id="ptCombo"></div><div class="pt-board" id="ptBoard" aria-label="${t('Oyun tahtası')}"></div><div class="pt-tray" id="ptTray"></div><div class="pt-tools"><button class="pt-refresh" id="ptRefresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>${t('Yenile')}</span><b id="ptTokens">1</b></button></div><p class="mg-hint">${t('Satır ya da sütunu doldur, patlasın. Hepsi aynı renk ya da şekil: Altılı ×3! Bomba taşı etrafını da patlatır, yıldız puanı katlar.')}</p>`;
  api.stage.append(root);
  const boardEl=root.querySelector('#ptBoard'),trayEl=root.querySelector('#ptTray'),comboEl=root.querySelector('#ptCombo');
  const saved=api.load();let S,drag=null,hand=null,alive=true;
 
  function piece(easy){
   const cells=easy?POLY[1]:POLY[rnd(POLY.length)],byColor=Math.random()<.5,fixed=rnd(6);
-  return{cells,tiles:cells.map(()=>byColor?{c:fixed,s:rnd(6)}:{c:rnd(6),s:fixed}),used:false};
+  const tiles=cells.map(()=>byColor?{c:fixed,s:rnd(6)}:{c:rnd(6),s:fixed});
+  if(!easy&&S&&S.score>120&&Math.random()<.16){const q=tiles[rnd(tiles.length)];q.sp=Math.random()<.5?'bomb':'star'}
+  return{cells,tiles,used:false};
  }
  function newGame(){
   const board=Array.from({length:N},()=>Array(N).fill(null));
   const c=rnd(6);for(let x=0;x<N;x++)if(x<3||x>4)board[N-1][x]={c,s:rnd(6)};
-  S={board,pieces:[],score:0,combo:0,best:api.load().best||0};
+  S={board,pieces:[],score:0,combo:0,best:api.load().best||0,tokens:1,linesTotal:0};paintTokens();
   deal(true);render();api.setScore(0);api.setBest(S.best);
   if(!saved.seen)setTimeout(showHand,700);
  }
@@ -46,15 +50,15 @@ export function mount(api){
  }
  const cellAt=(x,y)=>boardEl.children[y*N+x];
  function render(){
-  boardEl.innerHTML=S.board.map((r,y)=>r.map((q,x)=>`<div class="pt-cell">${q?`<div class="mg-tile">${tileFace(q)}</div>`:''}</div>`).join('')).join('');
+  boardEl.innerHTML=S.board.map((r,y)=>r.map((q,x)=>`<div class="pt-cell">${q?`<div class="${tileCls(q)}">${tileFace(q)}${spHTML(q)}</div>`:''}</div>`).join('')).join('');
   const cell=Math.min(36,(trayEl.clientWidth/3-22)/4);
   trayEl.innerHTML=S.pieces.map((p,i)=>{const w=Math.max(...p.cells.map(c=>c[0]))+1,h=Math.max(...p.cells.map(c=>c[1]))+1;
-   return `<div class="pt-piece${p.used?' used':''}${!p.used&&!anyFit(p)?' nofit':''}" data-i="${i}" style="--s:${cell}px;grid-template-columns:repeat(${w},${cell}px);grid-template-rows:repeat(${h},${cell}px)">${p.cells.map(([x,y],k)=>`<div class="mg-tile" style="grid-column:${x+1};grid-row:${y+1}">${tileFace(p.tiles[k])}</div>`).join('')}</div>`}).join('');
+   return `<div class="pt-piece${p.used?' used':''}${!p.used&&!anyFit(p)?' nofit':''}" data-i="${i}" style="--s:${cell}px;grid-template-columns:repeat(${w},${cell}px);grid-template-rows:repeat(${h},${cell}px)">${p.cells.map(([x,y],k)=>`<div class="${tileCls(p.tiles[k])}" style="grid-column:${x+1};grid-row:${y+1}">${tileFace(p.tiles[k])}${spHTML(p.tiles[k])}</div>`).join('')}</div>`}).join('');
  }
  function clearPreview(){boardEl.querySelectorAll('.ghost').forEach(n=>n.remove());boardEl.querySelectorAll('.hl,.clear').forEach(n=>n.classList.remove('hl','clear'))}
  function preview(){
   clearPreview();if(!drag.at)return;const [x0,y0]=drag.at;
-  drag.p.cells.forEach(([dx,dy],k)=>{const c=cellAt(x0+dx,y0+dy);c.classList.add('hl');c.insertAdjacentHTML('beforeend',`<div class="mg-tile ghost">${tileFace(drag.p.tiles[k])}</div>`)});
+  drag.p.cells.forEach(([dx,dy],k)=>{const c=cellAt(x0+dx,y0+dy);c.classList.add('hl');c.insertAdjacentHTML('beforeend',`<div class="${tileCls(drag.p.tiles[k])} ghost">${tileFace(drag.p.tiles[k])}${spHTML(drag.p.tiles[k])}</div>`)});
   const {rows,cols}=after(drag.p,x0,y0);rows.forEach(y=>{for(let x=0;x<N;x++)cellAt(x,y).classList.add('clear')});cols.forEach(x=>{for(let y=0;y<N;y++)cellAt(x,y).classList.add('clear')});
  }
  function down(e){
@@ -62,7 +66,7 @@ export function mount(api){
   const p=S.pieces[+el.dataset.i],size=boardEl.children[0].getBoundingClientRect().width;
   const w=Math.max(...p.cells.map(c=>c[0]))+1,h=Math.max(...p.cells.map(c=>c[1]))+1;
   const g=document.createElement('div');g.className='pt-drag';g.style.gridTemplateColumns=`repeat(${w},${size}px)`;g.style.gridTemplateRows=`repeat(${h},${size}px)`;
-  g.innerHTML=p.cells.map(([x,y],k)=>`<div class="mg-tile" style="grid-column:${x+1};grid-row:${y+1}">${tileFace(p.tiles[k])}</div>`).join('');
+  g.innerHTML=p.cells.map(([x,y],k)=>`<div class="${tileCls(p.tiles[k])}" style="grid-column:${x+1};grid-row:${y+1}">${tileFace(p.tiles[k])}${spHTML(p.tiles[k])}</div>`).join('');
   document.body.append(g);el.classList.add('lifted');drag={i:+el.dataset.i,p,el,g,size,w,h,at:null};move(e);api.fx.sfx.lift();api.haptic(6);
  }
  function move(e){
@@ -84,8 +88,14 @@ export function mount(api){
   const lines=[...rows.map(y=>({dir:'h',tiles:b[y],cells:[...Array(N).keys()].map(x=>[x,y])})),...cols.map(x=>({dir:'v',tiles:b.map(r=>r[x]),cells:[...Array(N).keys()].map(y=>[x,y])}))];
   if(lines.length){
    S.combo++;let gain=0,big='';for(const L of lines){const bo=bonus(L.tiles);gain+=N*10*bo.mult;if(bo.label)big=bo.label}
-   gain=Math.round(gain*lines.length*(1+.5*(S.combo-1)));S.score+=gain;
    const kill=new Map();lines.forEach(L=>L.cells.forEach(([x,y])=>kill.set(y*N+x,[x,y])));
+   // bomba taşları çevresini de patlatır (zincirleme), yıldızlar puanı katlar
+   const bombs=[],q=[...kill.values()];while(q.length){const [x,y]=q.pop(),t0=b[y][x];if(t0?.sp!=='bomb'||bombs.some(o=>o[0]===x&&o[1]===y))continue;bombs.push([x,y]);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,c=y+dy;if(a<0||c<0||a>=N||c>=N||!b[c][a])continue;const k=c*N+a;if(!kill.has(k)){kill.set(k,[a,c]);q.push([a,c])}}}
+   const stars=[...kill.values()].filter(([x,y])=>b[y][x]?.sp==='star').length;
+   gain=Math.round(gain*lines.length*(1+.5*(S.combo-1)))+bombs.length*60;if(stars)gain*=Math.min(4,2**stars);
+   const after2=b.map(r=>r.slice());kill.forEach(([x,y])=>{after2[y][x]=null});const perfect=after2.every(r=>r.every(v=>!v));if(perfect)gain+=600;
+   S.score+=gain;S.linesTotal+=lines.length;const earned=Math.floor(S.linesTotal/6)-Math.floor((S.linesTotal-lines.length)/6);if(earned>0&&S.tokens<3){S.tokens=Math.min(3,S.tokens+earned);setTimeout(()=>{paintTokens(true)},700)}
    const order=[...kill.values()].map(([x,y])=>{const c=cellAt(x,y),q=center(c);return{x,y,c,q,d:Math.hypot(q.x-mx,q.y-my)}}).sort((a,b)=>a.d-b.d);
    // 1) şarj: taşlar parlar, satır boyunca ışın, çatlak sesi
    order.forEach(o=>o.c.firstElementChild?.classList.add('charge'));
@@ -98,6 +108,9 @@ export function mount(api){
     api.fx.sfx.shatter(lines.length+S.combo);api.fx.sfx.combo(Math.min(11,S.combo+lines.length-1));
     const mid=center(cellAt(...lines[0].cells[N>>1]));api.fx.text(mid.x,mid.y,'+'+gain,{size:big?40:32,color:big?'#ffe27a':'#fff'});
     api.fx.shake(boardEl,3+lines.length*2.5+(big?4:0),260+lines.length*60);api.haptic(big?[30,40,60]:lines.length>1?[20,30,30]:22);
+    for(const [bx,by] of bombs){const bc=center(cellAt(bx,by));api.fx.blast(bc.x,bc.y,{color:'#ff6a3d',power:.7,shakeEl:boardEl})}
+    if(stars){const c=center(boardEl);api.fx.text(c.x,c.y+40,'×'+Math.min(4,2**stars),{size:44,color:'#ffe27a',rise:40});api.fx.sfx.sparkle(7,2093)}
+    if(perfect){setTimeout(()=>{if(!alive)return;const c=center(boardEl);api.fx.banner(t('Tertemiz!'),{tone:'green',sub:'+600'});api.fx.flash({color:'#ffffff',a:.45,life:16});api.fx.confetti({count:90});api.fx.sfx.levelUp();api.fx.blast(c.x,c.y,{color:'#7ae582',power:1.1,shakeEl:boardEl})},380)}
     if(big){const c=center(boardEl);api.fx.banner(big,{tone:'rainbow'});api.fx.sfx.rainbow();api.fx.flash({color:'#b388ff',a:.25,life:14});api.fx.blast(c.x,c.y,{color:'#b388ff',power:.8});api.fx.confetti({count:60})}
     else if(lines.length>1){api.fx.banner(lines.length===2?t('Çift!'):lines.length===3?t('Üçlü!'):t('Muhteşem!'),{tone:lines.length>2?'rainbow':'gold'})}
     else if(S.combo>1)api.fx.banner(`${t('Kombo')} ×${S.combo}`,{tone:'blue',ms:900});
@@ -111,7 +124,7 @@ export function mount(api){
  function settle(){
   if(S.pieces.every(p=>p.used))deal(false);
   if(S.score>S.best){S.best=S.score;api.setBest(S.best)}api.save({best:S.best,seen:true});render();
-  if(!S.pieces.some(p=>!p.used&&anyFit(p)))setTimeout(over,500);
+  if(!S.pieces.some(p=>!p.used&&anyFit(p))){if(S.tokens>0){refreshBtn.classList.add('urge');api.fx.banner(t('Yer yok! Yenile'),{tone:'blue',ms:1200});api.fx.sfx.heartbeat()}else setTimeout(over,500)}
  }
  function over(){
   if(!alive)return;const rec=S.score>=S.best&&S.score>0;
@@ -129,6 +142,11 @@ export function mount(api){
   go();hand.timer=setInterval(go,1500);
  }
  function hideHand(){if(hand){clearInterval(hand.timer);hand.remove();hand=null}}
+ const refreshBtn=root.querySelector('#ptRefresh');
+ function paintTokens(pop=false){root.querySelector('#ptTokens').textContent=S?S.tokens:1;refreshBtn.disabled=!S||!S.tokens;if(pop){refreshBtn.classList.remove('pop');void refreshBtn.offsetWidth;refreshBtn.classList.add('pop');const r=refreshBtn.getBoundingClientRect();api.fx.explode(r.left+r.width/2,r.top+r.height/2,{count:14,power:4,ring:true});api.fx.sfx.star(1);api.fx.text(r.left+r.width/2,r.top-6,'+1 '+t('Yenile'),{size:18,color:'#7fd3ff',rise:26})}}
+ refreshBtn.addEventListener('click',()=>{if(!S||!S.tokens||drag)return;S.tokens--;refreshBtn.classList.remove('urge');
+  S.pieces=S.pieces.map(p=>p.used?p:piece());api.fx.sfx.whoosh();trayEl.classList.remove('spin');void trayEl.offsetWidth;trayEl.classList.add('spin');paintTokens();render();
+  setTimeout(()=>{if(alive&&!S.pieces.some(p=>!p.used&&anyFit(p))){if(S.tokens>0){refreshBtn.classList.add('urge')}else setTimeout(over,400)}},400)});
  trayEl.addEventListener('pointerdown',down);
  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
  const onResize=()=>S&&render();addEventListener('resize',onResize);

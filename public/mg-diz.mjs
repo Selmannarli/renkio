@@ -25,7 +25,7 @@ const lighten=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.round(v+(255
 const darken=(hex,k)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.round(v*(1-k));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
 
 // Bir hücre: renkli gövde + beyaz şekil (marka taşının ters hâli)
-function drawTile(g,x,y,s,kind,{alpha=1,ghost=false,glow=0,gray=false}={}){
+function drawTile(g,x,y,s,kind,{alpha=1,ghost=false,glow=0,gray=false,bomb=false}={}){
  const col=gray?'#6d6480':TILE_COLORS[KIND[kind].c],r=s*.2,p=s*.04;
  g.save();g.globalAlpha=alpha;g.translate(x,y);
  const rr=(x0,y0,w,h,rad)=>{g.beginPath();g.moveTo(x0+rad,y0);g.arcTo(x0+w,y0,x0+w,y0+h,rad);g.arcTo(x0+w,y0+h,x0,y0+h,rad);g.arcTo(x0,y0+h,x0,y0,rad);g.arcTo(x0,y0,x0+w,y0,rad);g.closePath()};
@@ -34,6 +34,8 @@ function drawTile(g,x,y,s,kind,{alpha=1,ghost=false,glow=0,gray=false}={}){
  rr(p,p,s-2*p,s-2*p-s*.08,r);const gr=g.createLinearGradient(0,0,0,s);gr.addColorStop(0,lighten(col,.28));gr.addColorStop(1,col);g.fillStyle=gr;g.fill();
  g.globalAlpha=alpha*.35;rr(p+s*.1,p+s*.07,s-2*p-s*.2,s*.18,s*.09);g.fillStyle='#fff';g.fill();g.globalAlpha=alpha;
  const path=paths[KIND[kind].s];if(path){g.save();const k=s*.5/40;g.translate(s*.25,s*.22);g.scale(k,k);g.fillStyle='rgba(0,0,0,.18)';g.translate(0,2.2);g.fill(path);g.translate(0,-2.2);g.fillStyle='#fffaf0';g.fill(path);g.restore()}
+ if(bomb&&!gray){const cx=s*.5,cy=s*.54,R=s*.3,ph=performance.now()/90;g.globalAlpha=alpha;g.beginPath();g.arc(cx,cy,R+s*.04,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);const bg=g.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);bg.addColorStop(0,'#7a6d8f');bg.addColorStop(1,'#1d1530');g.fillStyle=bg;g.fill();
+  const fx=cx+R*.75,fy=cy-R*.85,sp=s*.09*(1+.35*Math.sin(ph));const fg=g.createRadialGradient(fx,fy,0,fx,fy,sp*1.8);fg.addColorStop(0,'#fff');fg.addColorStop(.35,'#ffe27a');fg.addColorStop(.7,'#ff7a1a');fg.addColorStop(1,'rgba(255,122,26,0)');g.fillStyle=fg;g.fillRect(fx-sp*2,fy-sp*2,sp*4,sp*4)}
  if(glow>0){g.globalAlpha=glow;rr(p,p,s-2*p,s-2*p,r);g.fillStyle='#fff';g.fill()}
  g.restore();
 }
@@ -63,24 +65,24 @@ export function mount(api){
  const cellsOf=(p,r=p.r,x=p.x,y=p.y)=>SHAPES[p.k][r].map(([dx,dy])=>[x+dx,y+dy]);
  const free=(p,r=p.r,x=p.x,y=p.y)=>cellsOf(p,r,x,y).every(([cx,cy])=>cx>=0&&cx<COLS&&cy<ROWS+HIDDEN&&(cy<0||!S.grid[cy][cx]));
  function spawn(k){
-  const p={k,r:0,x:3,y:k==='I'?0:0,ry:0};
+  const p={k,r:0,x:3,y:0,ry:0,bomb:S.lines>=4&&Math.random()<.12?Math.floor(Math.random()*4):-1};
   if(!free(p)){p.y=-1;if(!free(p))return gameOver()}
   S.cur=p;p.ry=p.y;S.lockT=0;S.resets=0;S.canHold=true;S.fall=0;
   drawSide();return true;
  }
  function newGame(){
-  S={grid:Array.from({length:ROWS+HIDDEN},()=>Array(COLS).fill(null)),queue:[],cur:null,hold:null,canHold:true,score:0,lines:0,level:1,combo:-1,b2b:false,fall:0,lockT:0,resets:0,over:false,clearing:null,flashes:new Map(),dropAnim:null,best:api.load().best||0,recordShown:false,danger:0};
+  S={grid:Array.from({length:ROWS+HIDDEN},()=>Array(COLS).fill(null)),queue:[],cur:null,hold:null,canHold:true,score:0,lines:0,level:1,combo:-1,b2b:false,fall:0,lockT:0,resets:0,over:false,clearing:null,flashes:new Map(),dropAnim:null,best:api.load().best||0,recordShown:false,danger:0,bombs:new Set(),lastRot:false};
   api.setScore(0);api.setBest(S.best);api.setSub(`${t('Seviye')} 1`);
   spawn(nextKind());hudUpdate();draw();
  }
  function hudUpdate(){root.querySelector('#dzLevel').textContent=S.level;root.querySelector('#dzLines').textContent=S.lines;api.setScore(S.score);api.setSub(`${t('Seviye')} ${S.level}`)}
- function tryMove(dx,dy){const p=S.cur;if(!p||S.clearing)return false;if(free(p,p.r,p.x+dx,p.y+dy)){p.x+=dx;p.y+=dy;if(dy===0&&onGround())bumpLock();return true}return false}
+ function tryMove(dx,dy){const p=S.cur;if(!p||S.clearing)return false;if(free(p,p.r,p.x+dx,p.y+dy)){p.x+=dx;p.y+=dy;S.lastRot=false;if(dy===0&&onGround())bumpLock();return true}return false}
  const onGround=()=>!free(S.cur,S.cur.r,S.cur.x,S.cur.y+1);
  function bumpLock(){if(S.resets<15){S.lockT=0;S.resets++}}
  function rotate(dir=1){
   const p=S.cur;if(!p||S.clearing||p.k==='O'){if(p&&p.k==='O')api.fx.sfx.rotate();return}
   const to=(p.r+dir+4)%4,tab=(p.k==='I'?KICK_I:KICK_JLSTZ)[p.r+'>'+to];
-  for(const [kx,ky] of tab){if(free(p,to,p.x+kx,p.y-ky)){p.r=to;p.x+=kx;p.y-=ky;if(onGround())bumpLock();api.fx.sfx.rotate();api.haptic(5);draw();return}}
+  for(const [kx,ky] of tab){if(free(p,to,p.x+kx,p.y-ky)){p.r=to;p.x+=kx;p.y-=ky;S.lastRot=true;if(onGround())bumpLock();api.fx.sfx.rotate();api.haptic(5);draw();return}}
   api.fx.sfx.invalid();
  }
  function ghostY(){const p=S.cur;let y=p.y;while(free(p,p.r,p.x,y+1))y++;return y}
@@ -100,13 +102,16 @@ export function mount(api){
  }
  function lock(hard=false){
   const p=S.cur;
-  for(const [x,y] of cellsOf(p)){if(y>=0)S.grid[y][x]=p.k;S.flashes.set(y*COLS+x,1)}
+  // T-dönüş: son hareket döndürme ve T'nin 4 köşesinden 3'ü dolu
+  let tspin=false;if(p.k==='T'&&S.lastRot){const cx=p.x+1,cy=p.y+1;let n=0;for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=cx+dx,y=cy+dy;if(x<0||x>=COLS||y>=ROWS+HIDDEN||(y>=0&&S.grid[y][x]))n++}tspin=n>=3}
+  cellsOf(p).forEach(([x,y],i)=>{if(y>=0){S.grid[y][x]=p.k;if(i===p.bomb)S.bombs.add(y*COLS+x)}S.flashes.set(y*COLS+x,1)});
   const r=cv.getBoundingClientRect(),cs=cellsOf(p),mx=cs.reduce((a,c)=>a+c[0],0)/4,my=Math.max(...cs.map(c=>c[1]));
   const sx=r.left+(mx+.5)*cell,sy=r.top+(my-HIDDEN+1)*cell;
   if(hard){api.fx.sfx.thump(.9);api.fx.shake(well,5,220);api.fx.smoke(sx,sy,{count:7,size:cell*.35,color:'#cdb8f5',power:2.4});api.fx.sparks(sx,sy,{count:10,colors:['#ffffff',TILE_COLORS[KIND[p.k].c]],power:5,size:3});api.haptic(18)}
   else{api.fx.sfx.land();api.fx.smoke(sx,sy,{count:3,size:cell*.28,color:'#cdb8f5'});api.haptic(8)}
   api.fx.go();S.cur=null;
   const full=[];for(let y=0;y<ROWS+HIDDEN;y++)if(S.grid[y].every(Boolean))full.push(y);
+  if(tspin){const bonus=[400,800,1200,1600][full.length]*S.level;S.score+=bonus;api.fx.banner(t('T-Dönüş!'),{tone:'rainbow',sub:'+'+bonus});api.fx.sfx.rainbow();api.fx.text(sx,sy-cell,'+'+bonus,{size:28,color:'#c9a6ff'})}
   if(full.length)clearRows(full);
   else{S.combo=-1;if(!spawn(nextKind()))return}
   hudUpdate();checkRecord();
@@ -115,6 +120,11 @@ export function mount(api){
   const n=rows.length;S.combo++;
   let altili=false;for(const y of rows){const cnt={};for(const k of S.grid[y])cnt[k]=(cnt[k]||0)+1;if(Math.max(...Object.values(cnt))>=6)altili=true}
   const tetris=n===4,b2b=tetris&&S.b2b;let gain=LINE_SCORE[n]*S.level;if(b2b)gain=Math.round(gain*1.5);gain+=Math.max(0,S.combo)*50*S.level;if(altili)gain+=200*S.level;
+  // bombalar: temizlenen satırdaki bomba 3×3 alanı da yok eder
+  const extra=new Map(),blew=[];for(const y of rows)for(let x=0;x<COLS;x++)if(S.bombs.has(y*COLS+x)){blew.push([x,y]);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,b=y+dy;if(a<0||a>=COLS||b<0||b>=ROWS+HIDDEN||rows.includes(b)||!S.grid[b][a])continue;extra.set(b*COLS+a,[a,b])}}
+  gain+=extra.size*40*S.level;
+  // tertemiz: kalan hiçbir taş yoksa
+  const perfect=S.grid.every((row,y)=>rows.includes(y)||row.every((v,x)=>!v||extra.has(y*COLS+x)));if(perfect)gain+=1000*S.level;
   S.score+=gain;S.b2b=tetris;S.lines+=n;
   S.clearing={rows,t:0};
   const r=cv.getBoundingClientRect();
@@ -125,6 +135,9 @@ export function mount(api){
    // kırılma süpürmesi: ortadan dışa
    const order=[];for(const y of rows)for(let x=0;x<COLS;x++)order.push({x,y,k:S.grid[y][x],d:Math.abs(x-4.5)});order.sort((a,b)=>a.d-b.d);
    order.forEach((o,i)=>setTimeout(()=>{if(!alive)return;S.grid[o.y][o.x]=null;const cx=r.left+(o.x+.5)*cell,cy=r.top+(o.y-HIDDEN+.5)*cell;api.fx.shatter(cx,cy,{size:cell*.95,color:TILE_COLORS[KIND[o.k]?.c??0],power:.9+n*.15,dust:i%5===0});if(i%6===0)api.fx.sfx.pop(1+i*.02);draw()},Math.floor(i/n)*18));
+   for(const [bx,by] of blew){const cx=r.left+(bx+.5)*cell,cy=r.top+(by-HIDDEN+.5)*cell;api.fx.blast(cx,cy,{color:'#ff6a3d',power:.8,shakeEl:well})}
+   [...extra.values()].forEach(([x,y],i)=>setTimeout(()=>{if(!alive)return;const k=S.grid[y][x];S.grid[y][x]=null;S.bombs.delete(y*COLS+x);const cx=r.left+(x+.5)*cell,cy=r.top+(y-HIDDEN+.5)*cell;api.fx.shatter(cx,cy,{size:cell*.95,color:TILE_COLORS[KIND[k]?.c??0],power:1.2});draw()},60+i*20));
+   if(perfect)setTimeout(()=>{if(!alive)return;api.fx.banner(t('Tertemiz!'),{tone:'green',sub:'+'+1000*S.level});api.fx.flash({color:'#ffffff',a:.45,life:16});api.fx.confetti({count:90});api.fx.sfx.levelUp()},420);
    api.fx.sfx.clear(n);api.fx.sfx.combo(Math.min(11,Math.max(1,S.combo+n)));
    const midY=r.top+(rows.reduce((a,b)=>a+b,0)/n-HIDDEN+.5)*cell;api.fx.text(r.left+COLS*cell/2,midY,'+'+gain,{size:tetris?42:32,color:tetris?'#7fd3ff':'#ffffff'});
    api.fx.shake(well,3+n*2.5,240+n*70);api.haptic(tetris?[30,40,70]:n>1?[20,30,30]:20);
@@ -141,6 +154,7 @@ export function mount(api){
    const keep=S.grid.filter((row,y)=>!rows.includes(y));const shift=new Array(ROWS+HIDDEN).fill(0);
    let removed=0;for(let y=ROWS+HIDDEN-1;y>=0;y--){if(rows.includes(y)){removed++;continue}shift[y]=removed}
    while(keep.length<ROWS+HIDDEN)keep.unshift(Array(COLS).fill(null));S.grid=keep;
+   const nb=new Set();for(const k of S.bombs){const y=Math.floor(k/COLS),x=k%COLS;if(rows.includes(y))continue;nb.add((y+shift[y])*COLS+x)}S.bombs=nb;
    S.dropAnim={t:0,dur:150,map:shift.reduce((m,s,y)=>{if(s&&!rows.includes(y))m[y+s]=s;return m},{})};
    S.clearing=null;
    const lv=1+Math.floor(S.lines/10);if(lv>S.level){S.level=lv;levelUp()}
@@ -194,10 +208,10 @@ export function mount(api){
   for(let y=HIDDEN;y<ROWS+HIDDEN;y++)for(let x=0;x<COLS;x++){const k=S.grid[y][x];if(!k)continue;
    const off=da&&da.map[y]?-da.map[y]*cell*(1-ease):0;const isGray=S.over&&(ROWS+HIDDEN-1-y)<gray;
    const clearing=S.clearing&&S.clearing.rows.includes(y);
-   drawTile(g,x*cell,(y-HIDDEN)*cell+off,cell,k,{glow:clearing?.55:(S.flashes.get(y*COLS+x)||0)*.6,gray:isGray})}
+   drawTile(g,x*cell,(y-HIDDEN)*cell+off,cell,k,{glow:clearing?.55:(S.flashes.get(y*COLS+x)||0)*.6,gray:isGray,bomb:S.bombs.has(y*COLS+x)})}
   const p=S.cur;
   if(p&&!S.over){const gy=ghostY();for(const [x,y] of cellsOf(p,p.r,p.x,gy))if(y>=HIDDEN)drawTile(g,x*cell,(y-HIDDEN)*cell,cell,p.k,{ghost:true});
-   const dy=(p.ry-p.y);for(const [x,y] of cellsOf(p))if(y+dy>=HIDDEN-1)drawTile(g,x*cell,(y+dy-HIDDEN)*cell,cell,p.k,{glow:S.lockT>0?Math.min(.25,S.lockT/2000):0})}
+   const dy=(p.ry-p.y);cellsOf(p).forEach(([x,y],i)=>{if(y+dy>=HIDDEN-1)drawTile(g,x*cell,(y+dy-HIDDEN)*cell,cell,p.k,{bomb:i===p.bomb,glow:S.lockT>0?Math.min(.25,S.lockT/2000):0})})}
  }
  function mini(c,kinds,slot){
   const x=c.getContext('2d'),w=c.width/dpr,h=c.height/dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);

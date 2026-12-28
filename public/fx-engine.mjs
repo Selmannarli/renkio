@@ -187,8 +187,11 @@ export class Juice{
  bolt(x1,y1,x2,y2,{color='#b388ff',w=2.4,life=18,delay=0}={}){if(reduced())return;this.ensure();this.bolts.push({x1,y1,x2,y2,color:hx(color),w,life,delay,t:0,pts:jag(x1,y1,x2,y2)});this.start()}
  text(x,y,str,{size=30,color='#fff',stroke='#2a1946',rise=56,life=62,delay=0}={}){this.ensure();this.texts.push({x,y,str:String(str),size,color,stroke,rise,life,t:0,delay});this.start()}
  // Büyük afiş (DOM): "Altılı!", "Kombo ×3", "Dörtlü!"
- banner(str,{sub='',tone='gold',host=null,ms=1150}={}){
-  if(typeof document==='undefined')return;const h=host||this.host(),n=document.createElement('div');n.className='fx-banner fx-'+tone;n.setAttribute('aria-hidden','true');
+ banner(str,opts={}){
+  if(typeof document==='undefined')return;const now=performance.now(),wait=Math.max(0,(this.bannerAt||0)-now);this.bannerAt=Math.max(now,this.bannerAt||0)+650;
+  if(wait>0){setTimeout(()=>this.showBanner(str,opts),wait);return}this.showBanner(str,opts);
+ }
+ showBanner(str,{sub='',tone='gold',host=null,ms=1150}={}){const h=host||this.host(),n=document.createElement('div');n.className='fx-banner fx-'+tone;n.setAttribute('aria-hidden','true');
   n.innerHTML=`<b>${str}</b>${sub?`<small>${sub}</small>`:''}`;h.append(n);setTimeout(()=>n.remove(),ms);
  }
  // Sarsıntı: öğeye azalan rastgele kaydırma
